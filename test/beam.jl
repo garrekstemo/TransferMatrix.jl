@@ -113,6 +113,39 @@
         end
     end
 
+    @testset "sharp oblique mode against a dense pupil sum" begin
+        # a narrow DBR-cavity mode seen through a 10° cone at 30°: rays at different
+        # azimuths reach the mode at different angles, so too few azimuths leave
+        # ripple and error (the reason :accurate resolves the azimuth adaptively)
+        lo(t) = Layer(λ -> 1.46 + 0im, t); hi(t) = Layer(λ -> 2.6 + 0im, t)
+        q = 0.63 / 4
+        dbr = vcat([Layer(air, 0.0)], repeat([lo(q / 1.46), hi(q / 2.6)], 4), [lo(0.2172)],
+                   repeat([hi(q / 2.6), lo(q / 1.46)], 4), [Layer(λ -> 1.515 + 0im, 0.0)])
+        θc = deg2rad(30); α = deg2rad(10)
+        ρ, wρ = _gl(160, 0.0, sin(α)); wρ = wρ .* ρ; wρ ./= sum(wρ)
+        φs = range(0, 2π, length=721)[1:end-1]
+        function pupil_sum(λ)
+            acc = zeros(4)
+            for (k, r0) in enumerate(ρ), φ in φs
+                bx, by, bz = r0 * cos(φ), r0 * sin(φ), sqrt(1 - r0^2)
+                d = [bx * cos(θc) + bz * sin(θc), by, -bx * sin(θc) + bz * cos(θc)]
+                s = [-d[2], d[1], 0.0] / norm(d[1:2]); p = cross(s, d)
+                share(e) = (er = e - dot(e, d) * d; (dot(er, p)^2, dot(er, s)^2) ./ (dot(er, p)^2 + dot(er, s)^2))
+                pp, ps = share([cos(θc), 0.0, -sin(θc)]); sp, ss = share([0.0, 1.0, 0.0])
+                r = transfer(λ, dbr; θ=acos(d[3]))
+                acc .+= wρ[k] / length(φs) .* [pp * r.Rpp + ps * r.Rss, pp * r.Tpp + ps * r.Tss,
+                                               sp * r.Rpp + ss * r.Rss, sp * r.Tpp + ss * r.Tss]
+            end
+            return acc
+        end
+        grid = range(0.55, 0.65, length=401)
+        λm = grid[argmin([transfer(λ, dbr; θ=θc).Rss for λ in grid])]
+        for λ in (λm - 0.004, λm, λm + 0.002)
+            b = beam_transfer(λ, dbr; θ=θc, beam=FocusedBeam(α))
+            @test [b.Rp, b.Tp, b.Rs, b.Ts] ≈ pupil_sum(λ) atol=2e-4
+        end
+    end
+
     @testset "energy and units" begin
         film = [Layer(air, 0.0), Layer(λ -> 2.0 + 0im, 0.3), Layer(λ -> 1.5 + 0im, 0.0)]
         b = beam_transfer(0.6, film; θ=0.4, beam=FocusedBeam(0.2; profile=:gaussian))
