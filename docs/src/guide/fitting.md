@@ -60,3 +60,36 @@ Several layers may be incoherent (`incoherent=[3, 7]`), and the keyword is also
 accepted by [`sweep_angle`](@ref) and [`sweep_thickness`](@ref). Incoherent layers
 must be isotropic and non-magnetic, every coherent block must decouple s and p, and
 only `basis=:linear` is available; the cross-polarized terms are zero.
+
+## Focused beams and thickness spread
+
+An FTIR microscope or beam condenser focuses a cone of rays onto the sample, and a
+real cavity is rarely parallel across the beam spot. Both broaden a sharp resonance,
+and the focused cone gives it a tail on the high-wavenumber side, because a ray at
+angle θ in a gap puts its mode at ν₀/cos θ. [`beam_transfer`](@ref) averages R and T
+over the rays of a [`FocusedBeam`](@ref) and over a [`GaussianSpread`](@ref) of one
+layer's thickness:
+
+```julia
+air, caf2 = Layer(λ -> 1.0, 0.0), Layer(λ -> 1.42, 2000.0)
+au, gap   = Layer(drude(9.03, 0.0267), 0.019), Layer(λ -> 1.0, 8.92)
+cavity = [air, caf2, au, gap, au, caf2, air]
+
+beam = FocusedBeam(deg2rad(12); profile=:gaussian)    # 1/e² half-angle 12°
+r = beam_transfer(4.455, cavity; beam, spread=4 => GaussianSpread(0.044),
+                  incoherent=[2, 6])
+T = (r.Tp + r.Ts) / 2                                 # unpolarized
+```
+
+The detector measures total power, and the plane-wave components of a beam carry
+power independently, so the average is over intensities. The pupil is sampled
+adaptively for each wavelength (`quality=:draft` uses 8 fixed rays). The thickness
+spread is averaged analytically: each round-trip harmonic of the layer's phase is
+damped by a Gaussian factor, so a spread costs no more than one plane wave, and a
+very wide spread gives the incoherent-layer result. When incoherent layers sit around
+the spread layer, the average is taken over the chained result with a cheap scalar
+quadrature.
+
+A thickness change Δ over one 1/e² beam radius (a wedge) gives `GaussianSpread(Δ/2)`.
+The beam average needs isotropic, non-magnetic layers; with `θ = 0` and a full cone
+the p and s results are equal.
