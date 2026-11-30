@@ -33,6 +33,10 @@ export Layer,
        dbr_reflectivity,
        refractive_index,
        sweep_thickness,
+       beam_transfer,
+       FocusedBeam,
+       GaussianSpread,
+       BeamResult,
        isanisotropic,
        ismagnetic,
        get_refractive_indices,
@@ -59,6 +63,7 @@ include("coefficients.jl")
 include("decoupled.jl")
 include("propagation.jl")
 include("incoherent.jl")
+include("beam.jl")
 include("transfer.jl")
 include("fields.jl")
 include("energies.jl")
