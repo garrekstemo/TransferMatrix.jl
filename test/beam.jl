@@ -110,6 +110,11 @@
             @test [b.Rp, b.Tp, b.Rs, b.Ts] ≈ acc atol=2e-5
             # the cone changes the result measurably near Brewster's angle
             @test abs(b.Rp - transfer(λ, film; θ=θc).Rpp) > 1e-3
+            # draft: `azimuths` lines of 8 rays, close to accurate for a smooth film
+            d = beam_transfer(λ, film; θ=θc, beam=FocusedBeam(α), quality=:draft)
+            @test d.evaluations == 12 * 8
+            @test [d.Rp, d.Tp, d.Rs, d.Ts] ≈ [b.Rp, b.Tp, b.Rs, b.Ts] atol=1e-3
+            @test beam_transfer(λ, film; θ=θc, beam=FocusedBeam(α), quality=:draft, azimuths=5).evaluations == 5 * 8
         end
     end
 
