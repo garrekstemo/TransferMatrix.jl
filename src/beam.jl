@@ -346,10 +346,12 @@ totals for a p and an s polarizer.
 - `spread`: `layer_index => GaussianSpread(σ)` (one interior layer), or `nothing`.
   The average over thickness is analytic, so it costs the same as one plane wave.
 - `sheets`, `incoherent`: as for `transfer`.
-- `quality`: `:accurate` samples the pupil adaptively per wavelength to an absolute
-  tolerance `atol` on R and T; `:draft` uses 8 fixed rays (for slider drags).
+- `quality`: `:accurate` samples the pupil adaptively per wavelength, radially and
+  around the axis, to an absolute tolerance `atol` on R and T; `:draft` uses 8 fixed
+  rays per azimuth (for slider drags).
 - `azimuths`: rays around the axis when `θ > 0` (with `θ = 0` the azimuthal average
-  is exact and costs nothing).
+  is exact and costs nothing). Used by `:draft`; `:accurate` resolves the azimuth
+  itself.
 
 The beam average needs a stack whose response does not depend on the azimuth of the
 plane of incidence: isotropic, non-magnetic layers. A thickness spread needs the
@@ -399,7 +401,9 @@ function beam_transfer(λ, layers; θ=0.0, beam::Union{Nothing,FocusedBeam}=noth
         R = (v[1] + v[3]) / 2; T = (v[2] + v[4]) / 2
         return BeamResult(R, T, R, T, n)
     end
-    # θ > 0: trapezoid over φ ∈ [0, π] (mirror symmetry), pupil integral in u per φ
+    quality === :accurate && return _oblique_accurate(plane, beam, θc, Float64(atol))
+    # :draft at θ > 0: trapezoid over φ ∈ [0, π] (mirror symmetry) with `azimuths`
+    # lines, 8 Gauss–Legendre rays in u per line.
     φs = range(0.0, π, length=azimuths)
     wφ = fill(1.0 / (azimuths - 1), azimuths); wφ[1] /= 2; wφ[end] /= 2
     acc = zero(SVector{4,Float64}); n = 0
@@ -414,6 +418,82 @@ function beam_transfer(λ, layers; θ=0.0, beam::Union{Nothing,FocusedBeam}=noth
         acc = acc .+ wφ[k] .* v; n += m
     end
     return BeamResult(acc[1], acc[2], acc[3], acc[4], n)
+end
+
+# :accurate at θ > 0. For an isotropic stack a ray's plane-wave response depends
+# only on its angle of incidence θr, so the expensive part is one function of one
+# variable: tabulate it adaptively over the cone's range of θr (refining where
+# linear interpolation is off by more than atol), then integrate the cheap
+# interpolated integrand over the pupil (u, φ) on a grid that doubles until R and T
+# are within about atol. A narrow mode costs extra table points only where it is,
+# whatever the azimuth, so sharp oblique features need no azimuth tuning.
+function _oblique_accurate(plane, beam, θc, atol)
+    θlo = max(0.0, θc - _pupil_max_angle(beam))
+    θhi = θc + _pupil_max_angle(beam)
+    xs, fs = _tabulate(plane, θlo, θhi, atol)
+    interp(θ) = begin
+        i = clamp(searchsortedlast(xs, θ), 1, length(xs) - 1)
+        t = clamp((θ - xs[i]) / (xs[i+1] - xs[i]), 0.0, 1.0)
+        fs[i] .+ t .* (fs[i+1] .- fs[i])
+    end
+    function grid(nu, nφ)
+        acc = zero(SVector{4,Float64})
+        for iφ in 0:nφ
+            φ = iφ * π / nφ
+            wφ = (iφ == 0 || iφ == nφ) ? 0.5 / nφ : 1.0 / nφ
+            for iu in 1:nu
+                u = (iu - 0.5) / nu            # midpoint rule: robust for a kinked table
+                θr, pp, ps, sp_, ss = _ray_geometry(θc, _pupil_rho(beam, u), φ)
+                P = interp(θr)
+                acc = acc .+ (wφ / nu) .* SVector(pp * P[1] + ps * P[3], pp * P[2] + ps * P[4],
+                                                  sp_ * P[1] + ss * P[3], sp_ * P[2] + ss * P[4])
+            end
+        end
+        return acc
+    end
+    nu, nφ = 32, 48
+    v = grid(nu, nφ)
+    while nu < _MAX_PUPIL_GRID
+        nu *= 2; nφ *= 2
+        w = grid(nu, nφ)
+        # midpoint/trapezoid error falls 4× per doubling, so the finer grid is
+        # within about a third of the change
+        converged = maximum(abs.(w .- v)) ≤ 3atol
+        v = w
+        converged && break
+    end
+    return BeamResult(v[1], v[2], v[3], v[4], length(xs))
+end
+
+# Largest radial count of the :accurate pupil grid (32 → … → 512, azimuths 1.5×).
+const _MAX_PUPIL_GRID = 512
+
+# Adaptive piecewise-linear table of a vector-valued f on [a, b]: `panels` equal
+# panels first (so a narrow feature cannot hide between nodes), then each interval
+# is halved while its midpoint is off the chord by more than `tol`.
+function _tabulate(f, a, b, tol; panels=128, maxdepth=16)
+    xs = Float64[]; fs = typeof(f(a))[]
+    function rec(x0, f0, x1, f1, depth)
+        xm = (x0 + x1) / 2
+        fm = f(xm)
+        if depth < maxdepth && maximum(abs.(fm .- (f0 .+ f1) ./ 2)) > tol
+            rec(x0, f0, xm, fm, depth + 1)
+            rec(xm, fm, x1, f1, depth + 1)
+        else
+            push!(xs, xm); push!(fs, fm)
+            push!(xs, x1); push!(fs, f1)
+        end
+    end
+    b > a || (b = a + 1e-12)
+    nodes = range(a, b, length=panels + 1)
+    prev = f(nodes[1])
+    push!(xs, nodes[1]); push!(fs, prev)
+    for i in 1:panels
+        next = f(nodes[i+1])
+        rec(nodes[i], prev, nodes[i+1], next, 0)
+        prev = next
+    end
+    return xs, fs
 end
 
 function _integrate_u(f, quality, atol)
