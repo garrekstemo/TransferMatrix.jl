@@ -37,4 +37,17 @@ using RefractiveIndex
         @test sheet_aniso.conductivity(λ)[1, 1] ≈ σx
         @test sheet_aniso.conductivity(λ)[2, 2] ≈ σy
     end
+
+    # RefractiveIndex 0.6 has one concrete material type, and the extension returns one
+    # closure type with or without k data, so a stack of mixed materials is concretely typed.
+    if pkgversion(RefractiveIndex) >= v"0.6"
+        @testset "stack of mixed materials is concretely typed" begin
+            pages = (("other", "air", "Ciddor"), ("main", "SiO2", "Malitson"),
+                    ("main", "TiO2", "Sarkar"), ("main", "Au", "Rakic-LD"))
+            layers = [Layer(RefractiveMaterial(k...), 0.1) for k in pages]
+            @test isconcretetype(eltype(layers))
+            air = RefractiveMaterial("other", "air", "Ciddor")
+            @test refractive_index(air)(1.0) == dispersion(air, 1.0) + 0.0im
+        end
+    end
 end
