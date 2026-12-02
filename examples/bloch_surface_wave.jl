@@ -11,7 +11,7 @@ using TransferMatrix
 using CairoMakie
 
 # Materials
-n_prism = RefractiveMaterial("glass", "soda-lime", "Rubin-clear")[1]
+n_prism = RefractiveMaterial("glass", "soda-lime", "Rubin-clear")
 n_tio2 = RefractiveMaterial("main", "TiO2", "Sarkar")
 n_sio2 = RefractiveMaterial("main", "SiO2", "Rodriguez-de_Marcos")
 n_air = RefractiveMaterial("other", "air", "Ciddor")

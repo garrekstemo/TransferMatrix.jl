@@ -36,7 +36,7 @@ function draw_index_profile(ax, indices, thicknesses)
     end
 end
 
-n_air = RefractiveMaterial("other", "air", "Ciddor")
+n_air = RefractiveMaterial("other", "air", "Ciddor"; extrapolate=true)  # Ciddor's formula is fitted to 0.23–1.69 µm
 n_tio2 = RefractiveMaterial("main", "TiO2", "Kischkat")
 n_sio2 = RefractiveMaterial("main", "SiO2", "Kischkat")
 

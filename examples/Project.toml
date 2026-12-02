@@ -7,5 +7,5 @@ TransferMatrix = "2beed9eb-9e49-431e-8607-1bb8bf5c1db8"
 [compat]
 CairoMakie = "0.15.8"
 Peaks = "0.6.0"
-RefractiveIndex = "0.5.0"
+RefractiveIndex = "0.6"
 TransferMatrix = "3.0"

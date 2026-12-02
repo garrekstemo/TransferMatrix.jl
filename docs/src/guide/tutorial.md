@@ -33,7 +33,7 @@ using TransferMatrix
 using RefractiveIndex
 
 n_air = RefractiveMaterial("other", "air", "Ciddor")
-n_glass = RefractiveMaterial("glass", "soda-lime", "Rubin-clear")[1]
+n_glass = RefractiveMaterial("glass", "soda-lime", "Rubin-clear")
 air = Layer(n_air, 0.1)
 glass = Layer(n_glass, 0.1)
 layers = [air, glass];
@@ -105,7 +105,7 @@ via the [Lorentz-Drude model](https://en.wikipedia.org/wiki/Lorentz_oscillator_m
 ```@example tutorial
 caf2 = RefractiveMaterial("main", "CaF2", "Malitson")
 au = RefractiveMaterial("main", "Au", "Rakic-LD")
-air = RefractiveMaterial("other", "air", "Ciddor")
+air = RefractiveMaterial("other", "air", "Ciddor"; extrapolate=true)  # Ciddor's formula is fitted to 0.23–1.69 µm
 
 λ_0 = 5.0
 t_middle = λ_0 / 2

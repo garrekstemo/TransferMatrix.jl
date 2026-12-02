@@ -113,7 +113,10 @@ end
             (:Ge, 0.22383), (:ZnS, 0.51682),
         ]
         n_ge = RefractiveMaterial("main", "Ge", "Icenogle")
-        n_zns = RefractiveMaterial("main", "ZnS", "Amotchkina")[1]   # [1] is the n fit
+        # RefractiveIndex 0.5 returns this page as a Vector (n fit, then k table). From 0.6 it
+        # is one material, and calling it evaluates n.
+        zns = RefractiveMaterial("main", "ZnS", "Amotchkina")
+        n_zns = zns isa AbstractVector ? zns[1] : zns
         n_sio2 = RefractiveMaterial("main", "SiO2", "Malitson")
         n_caf2 = RefractiveMaterial("main", "CaF2", "Malitson")
         mirror_index(mat) =

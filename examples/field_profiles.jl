@@ -32,7 +32,7 @@ println("Panel A  |Ex|=", round(maximum(ExA),digits=3), " |Ez|=", round(maximum(
 
 # Panel B: E/H complementarity in an IR Au/air/Au cavity at resonance
 au    = RefractiveMaterial("main", "Au", "Rakic-LD")
-air_m = RefractiveMaterial("other", "air", "Ciddor")
+air_m = RefractiveMaterial("other", "air", "Ciddor"; extrapolate=true)  # Ciddor's formula is fitted to 0.23–1.69 µm
 λ0 = 5.0; t_middle = λ0 / 2
 air = Layer(air_m, t_middle); auL = Layer(au, 0.01)
 layers = [air, auL, air, auL, air]

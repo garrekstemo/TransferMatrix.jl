@@ -7,7 +7,7 @@ A Fabry–Pérot cavity is formed by two partially reflective mirrors separated 
 The key construction:
 
 ```julia
-air = RefractiveMaterial("other", "air", "Ciddor")
+air = RefractiveMaterial("other", "air", "Ciddor"; extrapolate=true)  # Ciddor's formula is fitted to 0.23–1.69 µm
 au  = RefractiveMaterial("main", "Au", "Rakic-LD")
 
 λ_0 = 5.0           # design wavelength (μm)
