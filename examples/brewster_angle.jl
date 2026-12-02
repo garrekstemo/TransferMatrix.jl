@@ -3,7 +3,7 @@ using TransferMatrix
 using CairoMakie
 
 n_air = RefractiveMaterial("other", "air", "Ciddor")
-n_glass = RefractiveMaterial("glass", "soda-lime", "Rubin-clear")[1]
+n_glass = RefractiveMaterial("glass", "soda-lime", "Rubin-clear")
 air = Layer(n_air, 0.1)
 glass = Layer(n_glass, 0.1)
 layers = [air, glass]

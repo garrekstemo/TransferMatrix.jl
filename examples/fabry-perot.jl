@@ -6,7 +6,7 @@ using CairoMakie
 
 caf2 = RefractiveMaterial("main", "CaF2", "Malitson")
 au = RefractiveMaterial("main", "Au", "Rakic-LD")
-air = RefractiveMaterial("other", "air", "Ciddor")
+air = RefractiveMaterial("other", "air", "Ciddor"; extrapolate=true)  # Ciddor's formula is fitted to 0.23–1.69 µm
 
 λ_0 = 5.0
 t_middle = λ_0 / 2

@@ -111,6 +111,35 @@ prefer the dedicated `sweep_angle` / `sweep_thickness` API.
 """
 Base.broadcastable(layer::Layer) = Ref(layer)
 
+# Print a layer as the constructor call that builds it. Anonymous dispersion functions
+# print as `λ -> …`, and a magnetic layer's normalized μ prints as `mu=…`.
+function Base.show(io::IO, layer::Layer)
+    print(io, "Layer(")
+    kwargs = false
+    if isanisotropic(layer)
+        nx, ny, nz, φ, θ, ψ = layer.dispersion
+        for n in (nx, ny, nz)
+            _show_index(io, n)
+            print(io, ", ")
+        end
+        show(io, layer.thickness)
+        if !iszero(φ) || !iszero(θ) || !iszero(ψ)
+            print(io, "; euler=", (φ, θ, ψ))
+            kwargs = true
+        end
+    else
+        _show_index(io, layer.dispersion)
+        print(io, ", ")
+        show(io, layer.thickness)
+    end
+    ismagnetic(layer) && print(io, kwargs ? ", " : "; ", "mu=…")
+    print(io, ")")
+end
+
+# Extensions add methods for their own index functions.
+_show_index(io::IO, n) = _isanonymous(n) ? print(io, "λ -> …") : show(io, n)
+_isanonymous(f) = f isa Function && startswith(String(nameof(f)), '#')
+
 # Anisotropic constructor: three dispersion functions for nx, ny, nz
 """
     Layer(nx, ny, nz, thickness; euler=(0,0,0))

@@ -28,3 +28,13 @@
     zero_layer = TransferMatrix.Layer(λs, dispersion, extinction, 0.0)
     @test zero_layer.thickness == 0.0
 end
+
+@testset "Layer display" begin
+    n = λ -> 1.5
+    @test sprint(show, Layer(n, 0.1)) == "Layer(λ -> …, 0.1)"
+    @test sprint(show, Layer(sqrt, 0.1)) == "Layer(sqrt, 0.1)"
+    @test sprint(show, Layer(n, 0.3; mu=2)) == "Layer(λ -> …, 0.3; mu=…)"
+    @test sprint(show, Layer(n, n, n, 0.5)) == "Layer(λ -> …, λ -> …, λ -> …, 0.5)"
+    @test sprint(show, Layer(n, n, n, 0.5; euler=(0, 1, 0), mu=2)) ==
+          "Layer(λ -> …, λ -> …, λ -> …, 0.5; euler=(0.0, 1.0, 0.0), mu=…)"
+end
