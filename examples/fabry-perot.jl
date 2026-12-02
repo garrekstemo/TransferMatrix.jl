@@ -1,33 +1,24 @@
-# Fabry-Pérot cavity example
+# Fabry-Pérot cavity: two 10 nm Au mirrors around a half-wave air gap (λ₀ = 5 μm).
+# Transmittance spectrum at normal incidence and the field at the first resonance.
 
 using RefractiveIndex
 using TransferMatrix
 using CairoMakie
 
-caf2 = RefractiveMaterial("main", "CaF2", "Malitson")
-au = RefractiveMaterial("main", "Au", "Rakic-LD")
-air = RefractiveMaterial("other", "air", "Ciddor"; extrapolate=true)  # Ciddor's formula is fitted to 0.23–1.69 µm
+n_au = RefractiveMaterial("main", "Au", "Rakic-LD")
+n_air = RefractiveMaterial("other", "air", "Ciddor"; extrapolate=true)  # Ciddor is fitted to 0.23–1.69 μm
 
 λ_0 = 5.0
-t_middle = λ_0 / 2
-air = Layer(air, t_middle)
-au = Layer(au, 0.01)
+air = Layer(n_air, λ_0 / 2)
+au = Layer(n_au, 0.01)
 layers = [air, au, air, au, air]
 
 λs = range(2.0, 6.0, length = 500)
 νs = 10^4 ./ λs
 
-Tpp = Float64[]
-Tss = Float64[]
-Rpp = Float64[]
-Rss = Float64[]
-for λ in λs
-    res = transfer(λ, layers)
-    push!(Tpp, res.Tpp)
-    push!(Tss, res.Tss)
-    push!(Rpp, res.Rpp)
-    push!(Rss, res.Rss)
-end
+results = [transfer(λ, layers) for λ in λs]
+Tpp = [r.Tpp for r in results]
+Rpp = [r.Rpp for r in results]
 
 λ_min = findfirst(λs .> 4.9)
 λ_max = findfirst(λs .> 5.5)
@@ -58,12 +49,11 @@ scatter!(
 ax2 = Axis(fig[2, 1],
     title = "Electric Field at λ = $(round(Int, λ * 1e3)) nm",
     xlabel = "z position (nm)",
-    ylabel = "Field intensity (a.u.)",
+    ylabel = "Re Ex",
 )
 
 lines!(field.z .* 1e3, real(field.p[1, :]))
-vlines!(field.boundaries[1], color = :black, linestyle = :dash)
-vlines!(field.boundaries[end] .* 1e3, color = :black, linestyle = :dash)
+vlines!(field.boundaries .* 1e3, color = :black, linestyle = :dash)
 
 axislegend(ax1, position = :rc)
 

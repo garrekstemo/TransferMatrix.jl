@@ -7,7 +7,7 @@ The band center, edges, and width follow the standard analytic rules:
 - Edges: n_o P < λ < n_e P
 - Width: Δλ = Δn P
 
-Critically, the linear-basis spectra (Rpp, Rss) hide the handedness: both equal ≈ 0.5 inside the band, revealing nothing about which circular component is reflected. The `basis=:circular` option splits it cleanly into R_LL (co-handed, reflected) and R_RR (cross-handed, transmitted), demonstrating precisely why the circular basis exists.
+Critically, the linear-basis spectra (Rpp, Rss) hide the handedness: both equal ≈ 0.5 inside the band, revealing nothing about which circular component is reflected. The `basis=:circular` option splits it cleanly. For the right-handed helix built here (director turning from x toward y as z increases), right-circular light, whose field has the same spatial twist, is reflected (R_RR ≈ 1), and left-circular light is transmitted (R_LL ≈ 0), demonstrating precisely why the circular basis exists.
 
 ![Cholesteric circular Bragg](../assets/examples/cholesteric_circular_bragg.png)
 
@@ -31,8 +31,8 @@ layers = [ambient; slices; ambient]
 # Circular-basis spectra
 for (i, λ) in enumerate(λs)
     rc = transfer(λ, layers; basis = :circular)
-    R_LL[i] = rc.Rll    # co-handed: reflected
-    R_RR[i] = rc.Rrr    # cross-handed: transmitted
+    R_RR[i] = rc.Rrr    # co-handed with the q > 0 helix: reflected
+    R_LL[i] = rc.Rll    # cross-handed: transmitted
 end
 ```
 

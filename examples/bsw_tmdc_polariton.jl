@@ -45,7 +45,9 @@ n_air   = RefractiveMaterial("other", "air", "Ciddor")
 t_tio2 = λ_design / (4 * n_tio2(λ_design))    # high-index quarter-wave thickness (μm)
 t_sio2 = λ_design / (4 * n_sio2(λ_design))    # low-index  quarter-wave thickness (μm)
 
-prism = Layer(n_prism, 0.5)                   # semi-infinite incident medium
+# The incident medium must be lossless, so the prism uses n only: calling a
+# RefractiveMaterial returns n, while Layer(n_prism, d) would add the page's k.
+prism = Layer(λ -> n_prism(λ), 0.5)           # semi-infinite incident medium
 tio2  = Layer(n_tio2, t_tio2)
 sio2  = Layer(n_sio2, t_sio2)
 cap   = Layer(n_tio2, 0.5 * t_tio2)           # truncation cap: a half-thickness TiO2

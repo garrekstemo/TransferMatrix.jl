@@ -25,7 +25,7 @@ for our glass and air layers. From the examples below, you can see that there ar
 - the material
 - the layer thickness
 
-The material is a `RefractiveMaterial` from the RefractiveIndex.jl package. You can also initize a `Layer` with data for the refractive index and extinction coefficient.
+The material is a `RefractiveMaterial` from the [RefractiveIndex.jl](https://github.com/stillyslalom/RefractiveIndex.jl) package, which loads a page of the [refractiveindex.info](https://refractiveindex.info) database. A `Layer` built from it uses the page's complex index n + ik (k is included when the page has extinction data). You can also initialize a `Layer` with your own data for the refractive index and extinction coefficient (see below).
 
 
 ```@example tutorial
@@ -36,8 +36,10 @@ n_air = RefractiveMaterial("other", "air", "Ciddor")
 n_glass = RefractiveMaterial("glass", "soda-lime", "Rubin-clear")
 air = Layer(n_air, 0.1)
 glass = Layer(n_glass, 0.1)
-layers = [air, glass];
+layers = [air, glass]
 ```
+
+A layer prints as the call that builds it, so the stack shows which database pages it uses.
 
 Now that we have our glass and air layers, we can iterate over the angles of incidence and compute the reflectance and transmittance for light of wavelength 1 μm.
 
@@ -92,6 +94,8 @@ The `Layer` struct expects a dispersion function `λ -> n(λ)`, so a bare number
 This is useful for quick calculations, testing, or when working with materials whose dispersion is negligible over your wavelength range of interest.
 
 
+RefractiveIndex.jl evaluates a dispersion formula only inside the wavelength range it was fitted to, and throws a `DomainError` outside it. Pass `extrapolate=true` to evaluate it anyway, as we do for air in the mid-infrared below.
+
 ## A simple multi-layered structure
 
 Now that we can make `Layer`s, we can put them together to calculate 
@@ -105,28 +109,19 @@ via the [Lorentz-Drude model](https://en.wikipedia.org/wiki/Lorentz_oscillator_m
 ```@example tutorial
 caf2 = RefractiveMaterial("main", "CaF2", "Malitson")
 au = RefractiveMaterial("main", "Au", "Rakic-LD")
-air = RefractiveMaterial("other", "air", "Ciddor"; extrapolate=true)  # Ciddor's formula is fitted to 0.23–1.69 µm
+n_air = RefractiveMaterial("other", "air", "Ciddor"; extrapolate=true)  # Ciddor is fitted to 0.23–1.69 μm
 
 λ_0 = 5.0
 t_middle = λ_0 / 2
-air = Layer(air, t_middle)
+air = Layer(n_air, t_middle)
 au = Layer(au, 0.01)
 layers = [air, au, air, au, air];
 
 λs = range(2.0, 6.0, length = 500)
 frequencies = 10^4 ./ λs
 
-Tp = Float64[]
-Ts = Float64[]
-Rp = Float64[]
-Rs = Float64[]
-for λ in λs
-    result = transfer(λ, layers)
-    push!(Tp, result.Tpp)
-    push!(Ts, result.Tss)
-    push!(Rp, result.Rpp)
-    push!(Rs, result.Rss)
-end
+results = [transfer(λ, layers) for λ in λs]
+Ts = [r.Tss for r in results]
 
 f, ax, l = lines(frequencies, Ts)
 ax.xlabel = "Frequency (cm⁻¹)"
@@ -137,7 +132,7 @@ f
 
 ## Electric field calculation
 
-The wavelength-dependent electric field is the cavity is provided by the `efield` function.
+The wavelength-dependent electric field in the cavity is provided by the `efield` function.
 We can calculate the electric field at the first peak in the above plot using
 
 ```@example tutorial
@@ -149,8 +144,9 @@ peak = findmax(Ts[λ_min:λ_max])[2] + λ_min - 1
 field = efield(λ, layers)
 
 f, ax, l = lines(field.z .* 1e3, real(field.p[1, :]))
-vlines!(field.boundaries[1], color = :black, linestyle = :dash)
-vlines!(field.boundaries[end] .* 1e3, color = :black, linestyle = :dash)
+vlines!(field.boundaries .* 1e3, color = :black, linestyle = :dash)
+ax.xlabel = "z (nm)"
+ax.ylabel = "Re Ex"
 f
 ```
 
@@ -212,7 +208,8 @@ For example, if we want to make an absorbing layer modeled on a Lorentzian funct
 ```
 where ``A`` is the amplitude, ``\omega_0`` is the resonant frequency, ``\Gamma`` is phenomenological damping, and ``n_\infty`` is the background refractive index.
 Then this data, along with the wavelengths and thickness of the layer, can be used to create a `Layer` object.
-Under the hood, this data is converted into an interpolation function that, when given a wavelength, will return the complex refractive index. (Extrapolation is not supported right now.)
+Under the hood, this data is converted into a linear interpolation that returns the complex refractive index at a given wavelength. Evaluating it outside the tabulated wavelengths throws a `DomainError`.
+For an analytic Lorentz oscillator like this one, the built-in [`lorentz`](@ref) model (see [Dispersion Models](dispersion_models.md)) does the same job without tabulating it.
 
 
 ```julia
@@ -234,6 +231,7 @@ n_bg = 1.4
 A_0 = 3000.0
 ω_0 = 10^4 / λ_0  # cm^-1
 Γ_0 = 5
+t_cav = 2.5
 p0 = [A_0, ω_0, Γ_0]
 ε1 = dielectric_real(frequencies, p0) .+ n_bg^2
 ε2 = dielectric_imag(frequencies, p0)

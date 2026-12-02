@@ -17,7 +17,9 @@ Let's make a simple quarter-wave mirror, or
 [distributed bragg reflector](https://en.wikipedia.org/wiki/Distributed_Bragg_reflector) (DBR). We will do this via alternating
 layers of titanium dioxide (n = 2.13) and silica (n = 1.46) optimized
 for a wavelength of 630 nm.
-We'll make three periods of these two layers and and layer of air.
+We'll make three periods of these two layers, with light incident from air.
+The refractive indices come from [RefractiveIndex.jl](https://github.com/stillyslalom/RefractiveIndex.jl),
+which loads any page of the [refractiveindex.info](https://refractiveindex.info) database.
 This 4x4 transfer matrix method simultaneously calculates
 the transmittance and reflectance for s-polarized and p-polarized 
 radiation.
@@ -46,22 +48,26 @@ periods = 3
 layers = [air, repeat(unit, periods)...]
 
 λs = 0.4:0.002:1.0
-Rpp = Float64[]
-for λ in λs
-    result = transfer(λ, layers)
-    push!(Rpp, result.Rpp)
-end
+Rpp = [transfer(λ, layers).Rpp for λ in λs]
 
-
-f, ax, l = lines(λs .* 1e3, Rpp)
+f, ax, l = lines(λs .* 1e3, Rpp, label = "3 periods")
 ax.xlabel = "Wavelength (nm)"
 ax.ylabel = "Reflectance"
 
 f
 ```
 
-Note: `Layer` is parametric as `Layer{F,T}`. When annotating collections, prefer
-`AbstractVector{<:Layer}` rather than `Vector{Layer}`.
+A stack prints as the calls that build it:
+
+```@example dbr
+layers
+```
+
+`Layer` is parametric (`Layer{F,Mf,T}`, with `F` the type of the dispersion
+function), so annotate collections as `AbstractVector{<:Layer}` rather than
+`Vector{Layer}`. With RefractiveIndex.jl 0.6 or later, every layer built from a
+`RefractiveMaterial` has the same type, so a stack of them is a concretely typed
+vector, which `transfer` handles fastest.
 
 Now let's try a few more periods and plot them all together
 to see how the reflectance changes with increasing number of layers.
@@ -72,14 +78,9 @@ not creating a new structure.
 nperiods = 6
 
 for i in 1:nperiods
-    push!(layers, tio2)
-    push!(layers, sio2)
-    Rpp = Float64[]
-    if i%3 == 0
-        for λ in λs
-            result = transfer(λ, layers)
-            push!(Rpp, result.Rpp)
-        end
+    push!(layers, tio2, sio2)
+    if i % 3 == 0
+        Rpp = [transfer(λ, layers).Rpp for λ in λs]
         lines!(ax, λs .* 1e3, Rpp, label = "$(i + 3) periods")
     end
 end

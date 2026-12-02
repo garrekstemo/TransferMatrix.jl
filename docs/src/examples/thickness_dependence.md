@@ -7,9 +7,8 @@ When the thickness of a cavity layer is continuously tuned, the cavity photon mo
 The key construction:
 
 ```julia
-# Dispersive absorber built via Lorentz → (n, k) → Layer(λs, n, k, t)
-# (see the polariton dispersion example for this construction)
-absorber = Layer(λs, n_medium, k_medium, t_cav)
+# Lorentz absorber at 2000 cm⁻¹ (see the polariton dispersion example)
+absorber = Layer(lorentz(2000u"cm^-1", 2000 / 2000^2, 10u"cm^-1"; ε_inf = 1.4^2), t_cav)
 
 nperiods = 4
 unit = [tio2, sio2]
@@ -17,7 +16,7 @@ layers = [air, repeat(unit, nperiods)..., absorber, repeat(reverse(unit), nperio
 
 # Sweep the absorber layer (index 10 in this stack) over a range of thicknesses
 thicknesses = range(0.2, 2.0, length = 200)
-res = sweep_thickness(λs, thicknesses, layers, 10)
+res = sweep_thickness(λs, thicknesses, layers, 10)   # res.Tpp[thickness index, λ index]
 ```
 
 The full runnable script is [`examples/thickness_dependence.jl`](https://github.com/garrekstemo/TransferMatrix.jl/blob/main/examples/thickness_dependence.jl).

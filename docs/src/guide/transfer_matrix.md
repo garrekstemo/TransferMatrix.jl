@@ -5,10 +5,11 @@ and every reflectance and transmittance number is read straight off it. This
 page explains what that matrix is and what each of its elements means.
 
 [`transfer`](@ref) returns a [`TransferResult`](@ref) of ``R``/``T`` values; the
-matrix itself is the first item returned by the internal `TransferMatrix.propagate`:
+matrix itself is the first item returned by the internal `TransferMatrix._propagate`
+(the second, `S`, holds the Poynting vectors used for ``R`` and ``T``):
 
 ```julia
-M, S, Ds, Ps, γs = TransferMatrix.propagate(1.0, layers; θ=0.3)
+M, S = TransferMatrix._propagate(Val(:exp), 1.0, layers; θ=0.3)
 M  # the 4×4 complex transfer matrix for the whole stack
 ```
 
