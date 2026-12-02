@@ -48,6 +48,9 @@ using RefractiveIndex
             @test isconcretetype(eltype(layers))
             air = RefractiveMaterial("other", "air", "Ciddor")
             @test refractive_index(air)(1.0) == dispersion(air, 1.0) + 0.0im
+            @test repr("text/plain", refractive_index(air)) ==
+                  "refractive_index(RefractiveMaterial(\"other\", \"air\", \"Ciddor\"))"
+            @test sprint(show, layers[1]) == "Layer(RefractiveMaterial(\"other\", \"air\", \"Ciddor\"), 0.1)"
         end
     end
 end
