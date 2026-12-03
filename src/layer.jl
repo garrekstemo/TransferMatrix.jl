@@ -117,8 +117,8 @@ function Base.show(io::IO, layer::Layer)
     print(io, "Layer(")
     kwargs = false
     if isanisotropic(layer)
-        nx, ny, nz, φ, θ, ψ = layer.dispersion
-        for n in (nx, ny, nz)
+        φ, θ, ψ = get_euler_angles(layer)
+        for n in layer.dispersion[1:3]
             _show_index(io, n)
             print(io, ", ")
         end

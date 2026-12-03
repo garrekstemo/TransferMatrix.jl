@@ -11,7 +11,7 @@ The key construction:
 t_tio2 = λ_0 / (4 * n_tio2(λ_0))
 t_sio2 = λ_0 / (4 * n_sio2(λ_0))
 
-prism = Layer(λ -> n_prism(λ), 0.5)   # n only: the incident medium must be lossless
+prism = Layer(λ -> n_prism(λ), 0.5)   # n only: R is an energy ratio only for a lossless incident medium
 tio2  = Layer(n_tio2, t_tio2)
 sio2  = Layer(n_sio2, t_sio2)
 air   = Layer(n_air, 0.5)

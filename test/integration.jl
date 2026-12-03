@@ -1157,45 +1157,58 @@ end
     @test rl.Tps > 0.01    # still genuinely converting
 end
 
-@testset "TIR into anisotropic substrate throws (mode-sorting limitation)" begin
-    # Pins a KNOWN, intentionally-unsupported edge case (adjacent to documented
-    # limitations #71 and #72): total internal reflection from a higher-index
-    # ambient INTO a lower-index anisotropic substrate, in the regime where one
-    # transmitted substrate eigenmode is still propagating while the other is
-    # already evanescent.
-    #
-    # Mechanism: with a higher-index incident medium (n=2.0) and a diagonal-ε
-    # substrate whose indices are all < 2.0, increasing θ first drives the
-    # s-like mode (ε_yy ⇒ ny=1.6) evanescent while the p-like mode (toward
-    # nz=1.7) is still propagating. The Δ eigenvalues are then a MIX of real
-    # (propagating, ±q) and purely imaginary (evanescent, ±iq) values. The
-    # mode classifier in `calculate_q` picks a single branch — real-part sign
-    # OR imaginary-part sign — so a mixed spectrum yields 3 "transmitted"/1
-    # "reflected" instead of the required 2/2, and it fails LOUDLY with an
-    # ArgumentError rather than silently returning a wrong mode count.
-    #
-    # This is PRE-EXISTING behavior and is deliberately NOT fixed here:
-    # supporting evanescent transmitted modes in anisotropic media is a much
-    # larger change. This test exists to CATCH a future change to that
-    # evanescent-mode handling — if the throw ever turns into a real result,
-    # this test should be updated to assert energy conservation instead.
+@testset "TIR into anisotropic substrate (issue #107)" begin
+    # Total internal reflection from a higher-index ambient into a lower-index
+    # anisotropic substrate, in the band where one transmitted eigenmode still
+    # propagates (real q) while the other is evanescent (imaginary q). Sorting
+    # all four eigenvalues by one criterion (Re q or Im q) gave 3/1 modes and threw;
+    # `_is_forward` classifies each eigenvalue on its own.
     λ = 1.0
     inc = Layer(λ -> 2.0, 1.0)                      # higher-index ambient
     sub = Layer(λ -> 1.4, λ -> 1.6, λ -> 1.7, 1.0)  # anisotropic, all n < 2.0
 
-    # θ=0.97 ⇒ ξ = n_inc·sin θ ≈ 1.65, comfortably between ny=1.6 (θc≈0.927)
-    # and nz=1.7 (θc≈1.016): one transmitted mode propagating, one evanescent.
+    # θ=0.97 ⇒ ξ = n_inc·sin θ ≈ 1.65, between ny=1.6 (θc≈0.927) and nz=1.7 (θc≈1.016):
+    # the p-like mode propagates, the s-like mode (ny) is evanescent.
     θ = 0.97
-    @test 1.6 < 2.0 * sin(θ) < 1.7  # confirm the mixed propagating/evanescent regime
+    @test 1.6 < 2.0 * sin(θ) < 1.7
+    for method in (:auto, :exp, :eig)
+        r = transfer(λ, [inc, sub]; θ=θ, method=method)
+        @test isapprox(r.Rpp + r.Rps + r.Tpp + r.Tps, 1.0; atol=1e-10)
+        @test isapprox(r.Rss + r.Rsp + r.Tss + r.Tsp, 1.0; atol=1e-10)
+        @test isapprox(r.Rss, 1.0; atol=1e-10)      # s is totally reflected
+        @test 0.5 < r.Tpp < 1.0                    # p still transmits
+    end
 
-    @test_throws ArgumentError transfer(λ, [inc, sub]; θ=θ)
-    @test_throws "Mode sorting failed" transfer(λ, [inc, sub]; θ=θ)
-
-    # Bracketing sanity: just below ny both modes propagate (no throw), and
-    # well above nz both are evanescent and the classifier cleanly yields 2/2
-    # (total reflection, no throw). Only the mixed band in between throws.
+    # Bracketing: below ny both modes propagate, above nz both are evanescent.
     @test transfer(λ, [inc, sub]; θ=0.90).Rpp ≤ 1.0          # ξ≈1.567 < ny
     @test isapprox(transfer(λ, [inc, sub]; θ=1.10).Rpp, 1.0; atol=1e-8)  # ξ≈1.782 > nz
+end
+
+@testset "Weakly absorbing incident medium" begin
+    # A complex ambient index makes k_par complex, so a lossless substrate's modes
+    # have Re q and Im q of opposite sign. They used to be sorted by Im q, which sent
+    # the transmitted wave backward for any k > 0 (k = 1e-9 gave Rss ≈ 11, Tss ≈ -10
+    # at 20°). R and T must instead tend to the lossless values as k → 0.
+    λ = 0.7
+    film = Layer(λ -> 2.0 + 0im, 0.2)
+    sub = Layer(λ -> 1.0 + 0im, 0.0)
+    stack(k) = [Layer(λ -> 1.52 + k * im, 0.0), film, sub]
+    aniso_film = Layer(λ -> 1.6 + 0im, λ -> 1.8 + 0im, λ -> 2.0 + 0im, 0.2; euler=(0.3, 0.7, 0.0))
+    aniso_stack(k) = [Layer(λ -> 1.52 + k * im, 0.0), aniso_film, sub]
+    for θd in (10, 20, 40, 45, 60), method in (:auto, :exp, :eig)
+        θ = deg2rad(θd)
+        r0 = transfer(λ, stack(0.0); θ=θ, method=method)
+        r = transfer(λ, stack(1e-9); θ=θ, method=method)
+        @test isapprox(r.Rss, r0.Rss; atol=1e-6)
+        @test isapprox(r.Rpp, r0.Rpp; atol=1e-6)
+        @test isapprox(r.Tss, r0.Tss; atol=1e-6)
+        @test isapprox(r.Tpp, r0.Tpp; atol=1e-6)
+        method === :auto || continue
+        a0 = transfer(λ, aniso_stack(0.0); θ=θ)
+        a = transfer(λ, aniso_stack(1e-9); θ=θ)
+        @test isapprox(a.Rpp + a.Rps, a0.Rpp + a0.Rps; atol=1e-6)
+        @test isapprox(a.Tss + a.Tsp, a0.Tss + a0.Tsp; atol=1e-6)
+    end
 end
 
 @testset "_validate_physics with anisotropic layers" begin

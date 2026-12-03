@@ -142,12 +142,30 @@ end
 end
 
 @testset "calculate_q complex sorting" begin
-    Δ = Diagonal(ComplexF64[1 + 1im, 2 + 2im, 3 - 1im, 4 - 2im])
+    # Lossy medium (Re q and Im q of the same sign): forward modes decay toward +z
+    Δ = Diagonal(ComplexF64[1 + 1im, 2 + 2im, -1 - 1im, -2 - 2im])
     a = zeros(ComplexF64, 6, 6)
     q, S = TransferMatrix.calculate_q(Matrix(Δ), a)
     @test length(q) == 4
     @test all(imag.(q[1:2]) .>= 0)
     @test all(imag.(q[3:4]) .<= 0)
+
+    # Complex k_par (absorbing incident medium) in a lossless medium: opposite signs.
+    # Mostly propagating modes go forward with Re q > 0 ...
+    Δ = Diagonal(ComplexF64[1 - 1e-3im, 2 - 2e-3im, -1 + 1e-3im, -2 + 2e-3im])
+    q, S = TransferMatrix.calculate_q(Matrix(Δ), a)
+    @test all(real.(q[1:2]) .> 0)
+    @test all(real.(q[3:4]) .< 0)
+    # ... mostly evanescent ones with Im q > 0
+    Δ = Diagonal(ComplexF64[-1e-3 + 1im, -2e-3 + 2im, 1e-3 - 1im, 2e-3 - 2im])
+    q, S = TransferMatrix.calculate_q(Matrix(Δ), a)
+    @test all(imag.(q[1:2]) .> 0)
+    @test all(imag.(q[3:4]) .< 0)
+
+    # Mixed propagating and evanescent modes (TIR into an anisotropic substrate, #107)
+    Δ = Diagonal(ComplexF64[0.5, 0.3im, -0.5, -0.3im])
+    q, S = TransferMatrix.calculate_q(Matrix(Δ), a)
+    @test Set(q[1:2]) == Set(ComplexF64[0.5, 0.3im])
 end
 
 @testset "calculate_q effectively-real sorting" begin

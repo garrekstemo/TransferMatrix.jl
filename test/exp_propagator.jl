@@ -116,14 +116,18 @@ using .MuReference
         end
     end
 
-    @testset "interior mixed propagating/evanescent: :eig throws, :exp conserves" begin
+    @testset "interior mixed propagating/evanescent: :eig matches :exp, both conserve" begin
         amb = Layer(λ -> 2.0, 1.0)                          # higher-index ambient
         interior = Layer(λ -> 1.4, λ -> 1.6, λ -> 1.7, 0.5) # axis-aligned, all n < 2
         sub = Layer(λ -> 2.5, 1.0)                          # clean (propagating) substrate
         stack = [amb, interior, sub]; θ = 0.97
         @test 1.6 < 2.0 * sin(θ) < 1.7                      # one transmitted mode evanescent
-        @test_throws ArgumentError transfer(1.0, stack; θ=θ, method=:eig)
         r = transfer(1.0, stack; θ=θ, method=:exp)
+        # :eig sorted all four eigenvalues by one criterion and threw here before #107
+        re = transfer(1.0, stack; θ=θ, method=:eig)
+        for f in fieldnames(typeof(r))
+            @test isapprox(getfield(re, f), getfield(r, f); atol=1e-12)
+        end
         @test all(isfinite, (r.Rpp, r.Rps, r.Tpp, r.Rss, r.Rsp, r.Tss))
         @test isapprox(r.Rpp + r.Rps + r.Tpp, 1.0; atol=1e-9)
         @test isapprox(r.Rss + r.Rsp + r.Tss, 1.0; atol=1e-9)

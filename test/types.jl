@@ -37,4 +37,6 @@ end
     @test sprint(show, Layer(n, n, n, 0.5)) == "Layer(λ -> …, λ -> …, λ -> …, 0.5)"
     @test sprint(show, Layer(n, n, n, 0.5; euler=(0, 1, 0), mu=2)) ==
           "Layer(λ -> …, λ -> …, λ -> …, 0.5; euler=(0.0, 1.0, 0.0), mu=…)"
+    # A raw 3-tuple from the inner constructor (no Euler angles) prints too
+    @test sprint(show, Layer((n, n, n), nothing, 0.5)) == "Layer(λ -> …, λ -> …, λ -> …, 0.5)"
 end

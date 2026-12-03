@@ -87,14 +87,9 @@ end
     return SMatrix{2,2,C}(e * (c + s * b11), e * s * A[2,1], e * s * A[1,2], e * (c - s * b11))
 end
 
-# Forward branch of a mode wavevector, following `calculate_q`'s sorting rule:
-# effectively-real modes go forward with Re q ≥ 0, others with Im q ≥ 0.
-@inline function _forward_branch(q)
-    if abs(imag(q)) < 1e-10 * max(abs(q), 1.0)
-        return real(q) >= 0 ? q : -q
-    end
-    return imag(q) >= 0 ? q : -q
-end
+# Forward branch of a mode wavevector, following `calculate_q`'s sorting rule
+# (`_is_forward`).
+@inline _forward_branch(q) = _is_forward(q) ? q : -q
 
 # Closed-form replacement for `layer_matrices` on an isotropic, non-magnetic
 # semi-infinite medium (used by the 4×4 path): the mode wavevectors are
