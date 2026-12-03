@@ -157,7 +157,7 @@ zero for isotropic media — become nonzero; this same coupling is what the
 
 ## Numerical backends: `method`
 
-`transfer`, `amplitude_coefficients`, `sweep_angle`, and `sweep_thickness` accept `method`:
+`transfer`, `amplitude_coefficients`, `sweep_wavelength`, `sweep_angle`, and `sweep_thickness` accept `method`:
 
 - **`:auto`** (default) uses the 2×2 `:decoupled` path whenever s and p cannot mix at
   the requested point, and `:exp` otherwise. You do not need to choose: results agree

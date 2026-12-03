@@ -8,8 +8,8 @@ Construct a single layer for transfer matrix calculations.
 ```julia
 Layer(material, thickness)
 ```
-- `material`: a dispersion function `λ -> n(λ)`, or a `RefractiveMaterial` from
-  RefractiveIndex.jl (the material form requires `using RefractiveIndex`, which
+- `material`: a dispersion function `λ -> n(λ)`, a constant index (a real or complex
+  number), or a `RefractiveMaterial` from RefractiveIndex.jl (the material form requires `using RefractiveIndex`, which
   activates the `RefractiveIndexExt` extension)
 - `thickness`: Layer thickness in the same units as wavelength (typically μm)
 
@@ -17,7 +17,8 @@ Layer(material, thickness)
 ```julia
 Layer(nx, ny, nz, thickness)
 ```
-- `nx`, `ny`, `nz`: Dispersion functions `λ -> n(λ)` for each principal axis
+- `nx`, `ny`, `nz`: Dispersion functions `λ -> n(λ)` or constant indices for each
+  principal axis
 - `thickness`: Layer thickness in μm
 
 For uniaxial materials, set two axes equal (e.g., `nx = ny` for optic axis along z).
@@ -38,16 +39,17 @@ For anisotropic layers, `F` is a `Tuple` of three dispersion functions.
 n_sio2 = RefractiveMaterial("main", "SiO2", "Malitson")
 layer = Layer(n_sio2, 0.1)  # 100 nm = 0.1 μm
 
-# Isotropic: Using custom dispersion function
-layer = Layer(λ -> 1.5 + 0.01im, 0.25)  # constant n = 1.5 + 0.01i
+# Isotropic: constant index (stored as the dispersion function `Returns(n)`)
+layer = Layer(1.5 + 0.01im, 0.25)
+
+# Isotropic: custom dispersion function
+layer = Layer(λ -> 1.45 + 0.004 / λ^2, 0.25)  # Cauchy
 
 # Anisotropic: Uniaxial crystal (calcite-like, optic axis along z)
-no = λ -> 1.658  # ordinary index
-ne = λ -> 1.486  # extraordinary index
-layer = Layer(no, no, ne, 0.5)
+layer = Layer(1.658, 1.658, 1.486, 0.5)
 
-# Anisotropic: Biaxial crystal
-layer = Layer(λ -> 1.5, λ -> 1.6, λ -> 1.7, 0.3)
+# Anisotropic: Biaxial crystal with a dispersive axis
+layer = Layer(1.5, 1.6, λ -> 1.7 + 0.01 / λ^2, 0.3)
 ```
 
 # Magnetic / Permeability (`mu=`)
@@ -86,11 +88,15 @@ _normalize_mu(f) = λ -> _complex_smatrix3(f(λ))
 # complex dual number under ForwardDiff), so a fitted μ tensor stays differentiable.
 _complex_smatrix3(M) = SMatrix{3,3,complex(float(eltype(M)))}(M)
 
-# Isotropic constructor: material is any callable λ -> n(λ).
+# A constant index (a number) becomes the dispersion function `Returns(n)`.
+_as_dispersion(n::Number) = Returns(float(n))
+_as_dispersion(f) = f
+
+# Isotropic constructor: material is any callable λ -> n(λ), or a constant index.
 # The Layer(::RefractiveMaterial, thickness) constructor lives in the RefractiveIndexExt
 # package extension (load RefractiveIndex to enable it).
 Layer(material, thickness::Real; mu=nothing) =
-    Layer(material, _normalize_mu(mu), thickness)
+    Layer(_as_dispersion(material), _normalize_mu(mu), thickness)
 
 # Isotropic constructor from tabulated (λ, n, k) data.
 Layer(λs::AbstractVector, dispersion::AbstractVector, extinction::AbstractVector, thickness::Real; mu=nothing) =
@@ -138,6 +144,7 @@ end
 
 # Extensions add methods for their own index functions.
 _show_index(io::IO, n) = _isanonymous(n) ? print(io, "λ -> …") : show(io, n)
+_show_index(io::IO, n::Returns) = show(io, n.value)
 _isanonymous(f) = f isa Function && startswith(String(nameof(f)), '#')
 
 # Anisotropic constructor: three dispersion functions for nx, ny, nz
@@ -174,7 +181,7 @@ layer = Layer(no, no, ne, 0.5; euler=(π/6, π/2, 0))
 function Layer(nx::F1, ny::F2, nz::F3, thickness::T; euler::NTuple{3,Real}=(0.0, 0.0, 0.0), mu=nothing) where {F1,F2,F3,T<:Real}
     thickness ≥ 0 || throw(DomainError("Layer thickness must be non-negative"))
     φ, θ, ψ = float.(promote(euler...))
-    Layer((nx, ny, nz, φ, θ, ψ), _normalize_mu(mu), thickness)
+    Layer((_as_dispersion(nx), _as_dispersion(ny), _as_dispersion(nz), φ, θ, ψ), _normalize_mu(mu), thickness)
 end
 
 """

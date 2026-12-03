@@ -23,9 +23,8 @@ layers = [air, repeat(dbr_unit, nperiods)..., air, repeat(reverse(dbr_unit), npe
 
 λs = 0.85:0.001:1.2
 νs = 10^4 ./ λs
-results = [transfer(λ, layers) for λ in λs]
-Tpp = [r.Tpp for r in results]
-Rpp = [r.Rpp for r in results]
+spectrum = sweep_wavelength(λs, layers)
+Tpp, Rpp = spectrum.Tpp, spectrum.Rpp
 
 field = efield(λ_0, layers)
 ns = [real(first(get_refractive_indices(layer, λ_0))) for layer in layers]

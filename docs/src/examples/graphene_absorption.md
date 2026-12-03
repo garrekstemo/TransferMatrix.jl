@@ -12,7 +12,7 @@ e = 1.602176634e-19     # elementary charge (C)
 σ₀ = e^2 / (4ħ)        # graphene's universal optical conductivity (S)
 
 # Free-standing graphene: vacuum on both sides
-vacuum = Layer(λ -> 1.0 + 0.0im, 0.0)
+vacuum = Layer(1.0, 0.0)
 layers = [vacuum, vacuum]
 
 # Place the sheet at the single interface (between layer 1 and layer 2)

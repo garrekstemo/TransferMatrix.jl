@@ -59,7 +59,7 @@ end
 
 no, ne = 1.658, 1.486
 λ0 = 0.59
-air = Layer(λ -> 1.0, 1.0)
+air = Layer(1.0, 1.0)
 
 # --- Validation 1: air | uniaxial half-space, optic axis along ŷ ------------
 # Textbook single-interface Fresnel transmittance (incident index n₁ = 1),
@@ -71,7 +71,7 @@ air = Layer(λ -> 1.0, 1.0)
 # The p mode refracts with n_o and the s mode with n_e, so each channel
 # carries its OWN n·cosθ_t flux factor.
 
-substrate_y = Layer(λ -> no, λ -> ne, λ -> no, 1.0)
+substrate_y = Layer(no, ne, no, 1.0)
 θdeg = 0.0:1.0:80.0
 θi = deg2rad.(θdeg)
 res1 = [transfer(λ0, [air, substrate_y]; θ = θ) for θ in θi]
@@ -95,7 +95,7 @@ check_below("max cross channel (Tps, Tsp, Rps, Rsp)", cross1, 1e-10)
 # --- Validation 2: calcite-like half-wave plate at 45° ----------------------
 Δn = no - ne
 t_hwp = λ0 / (2Δn)
-hwp = Layer(λ -> no, λ -> no, λ -> ne, t_hwp; euler = (π/4, π/2, 0.0))
+hwp = Layer(no, no, ne, t_hwp; euler = (π/4, π/2, 0.0))
 λs = 0.40:0.002:1.00
 res2 = [transfer(λ, [air, hwp, air]) for λ in λs]
 Tps2 = getfield.(res2, :Tps)

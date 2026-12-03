@@ -37,7 +37,7 @@ using TransferMatrix
 using RefractiveIndex
 
 λ = 0.6328  # μm
-air = Layer(λ -> 1.0 + 0.0im, 0.0)
+air = Layer(1.0, 0.0)
 glass = Layer(RefractiveMaterial("main", "SiO2", "Malitson"), 0.5)
 
 layers = [air, glass, air]
@@ -53,7 +53,7 @@ using TransferMatrix
 no = λ -> 1.658
 ne = λ -> 1.486
 crystal = Layer(no, no, ne, 0.5; euler=(0, pi/4, 0))
-air = Layer(λ -> 1.0 + 0.0im, 0.0)
+air = Layer(1.0, 0.0)
 
 λs = range(0.45, 0.75, length=200)
 θs = range(0.0, 0.8, length=150)

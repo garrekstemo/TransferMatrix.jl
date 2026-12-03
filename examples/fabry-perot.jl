@@ -16,9 +16,8 @@ layers = [air, au, air, au, air]
 λs = range(2.0, 6.0, length = 500)
 νs = 10^4 ./ λs
 
-results = [transfer(λ, layers) for λ in λs]
-Tpp = [r.Tpp for r in results]
-Rpp = [r.Rpp for r in results]
+spectrum = sweep_wavelength(λs, layers)
+Tpp, Rpp = spectrum.Tpp, spectrum.Rpp
 
 λ_min = findfirst(λs .> 4.9)
 λ_max = findfirst(λs .> 5.5)

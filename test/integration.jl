@@ -1231,3 +1231,30 @@ end
     # Should detect lossy media and not warn about energy conservation
     @test_logs TransferMatrix._validate_physics(λ, lossy_layers, 0.4, 0.4, 0.3, 0.3)
 end
+
+@testset "sweep_wavelength" begin
+    layers = [Layer(1.0, 0.0), Layer(2.1, 0.15), Layer(1.46, 0.2), Layer(1.52, 0.0)]
+    λs = range(0.4, 1.0, length=41)
+    for θ in (0.0, 0.5), threads in (true, false)
+        r = sweep_wavelength(λs, layers; θ=θ, threads=threads)
+        @test r isa TransferResult{Vector{Float64}}
+        @test length(r.Rpp) == length(λs)
+        for (i, λ) in enumerate(λs)
+            ri = transfer(λ, layers; θ=θ)
+            @test r.Rpp[i] == ri.Rpp && r.Tss[i] == ri.Tss && r.Rsp[i] == ri.Rsp
+        end
+    end
+    # Matches the single-angle row of sweep_angle
+    @test sweep_wavelength(λs, layers; θ=0.3).Tpp ≈ vec(sweep_angle(λs, [0.3], layers).Tpp)
+    rc = sweep_wavelength(λs, layers; basis=:circular)
+    @test rc isa CircularTransferResult{Vector{Float64}}
+    @test rc.Rrl[5] ≈ transfer(λs[5], layers; basis=:circular).Rrl
+    @test isempty(sweep_wavelength(Float64[], layers).Rpp)
+    # Unitful spectral axis
+    rν = sweep_wavelength([20000.0u"cm^-1", 10000.0u"cm^-1"], layers)
+    @test rν.Rpp ≈ [transfer(0.5, layers).Rpp, transfer(1.0, layers).Rpp]
+    # Keywords pass through
+    sheets = Dict(2 => Sheet(1e-3))
+    @test sweep_wavelength([0.6], layers; sheets=sheets).Rss[1] ≈ transfer(0.6, layers; sheets=sheets).Rss
+    @test sweep_wavelength([0.6], layers; incoherent=3).Tpp[1] ≈ transfer(0.6, layers; incoherent=3).Tpp
+end

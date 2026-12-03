@@ -11,8 +11,8 @@ orient its optic axis out of plane with `euler = (π/6, π/4, 0)`:
 
 ```julia
 using TransferMatrix
-air  = Layer(λ -> 1.0, 1.0)
-slab = Layer(λ -> 1.658, λ -> 1.658, λ -> 1.486, 0.5; euler = (π/6, π/4, 0.0))
+air  = Layer(1.0, 1.0)
+slab = Layer(1.658, 1.658, 1.486, 0.5; euler = (π/6, π/4, 0.0))
 
 r = transfer(1.0, [air, slab, air])          # normal incidence
 r.Rpp + r.Tpp        # ≈ 0.9873  — looks like 1.3% has vanished
