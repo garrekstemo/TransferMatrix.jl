@@ -23,7 +23,10 @@ t_sio2 = λ_0 / (4 * n_sio2(λ_0))
 
 # Truncated DBR — the top layer is TiO2 (high-index),
 # which creates the surface termination that supports the BSW.
-prism = Layer(n_prism, 0.5)
+# R is a true energy ratio only for a lossless incident medium (issue #72), so the
+# prism uses n only: calling a RefractiveMaterial returns n, while
+# Layer(n_prism, d) would add the page's k.
+prism = Layer(λ -> n_prism(λ), 0.5)
 tio2 = Layer(n_tio2, t_tio2)
 sio2 = Layer(n_sio2, t_sio2)
 air = Layer(n_air, 0.5)

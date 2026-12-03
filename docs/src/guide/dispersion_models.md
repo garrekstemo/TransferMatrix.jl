@@ -54,7 +54,7 @@ using TransferMatrix
 using Unitful
 using CairoMakie
 
-ε∞, ωTO, ωLO, γ = 6.5, 793.0, 969.0, 4.76        # cm⁻¹ (verify against source)
+ε∞, ωTO, ωLO, γ = 6.5, 793.0, 969.0, 4.76        # cm⁻¹
 Δε = ε∞ * (ωLO^2 - ωTO^2) / ωTO^2
 sic = lorentz(ωTO * u"cm^-1", Δε, γ * u"cm^-1"; ε_inf = ε∞)
 

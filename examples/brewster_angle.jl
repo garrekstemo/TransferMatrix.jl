@@ -1,3 +1,6 @@
+# Brewster angle: R and T of an air/glass interface at λ = 1 μm versus incidence angle.
+# Rp vanishes at θ_B = atan(n_glass).
+
 using RefractiveIndex
 using TransferMatrix
 using CairoMakie

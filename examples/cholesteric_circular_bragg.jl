@@ -44,7 +44,8 @@ slices_per_pitch = 24           # angular resolution of the helix (thin slices)
 # Build the helix: a uniaxial slab (optic axis along z in its own frame) laid into the
 # xy-plane with euler=(φ, π/2, 0) — the ZYZ angle θ=π/2 tilts the optic axis into the
 # plane and φ sets its azimuth. Stepping φ = q·z (q = 2π/P) winds the director through z.
-# Sign of q = helix handedness.
+# Sign of q = helix handedness: q > 0 is a right-handed helix, which reflects
+# right-circular light (e_R = (x̂ − iŷ)/√2 has the same spatial twist as the director).
 function cholesteric(q)
     d_slice = P / slices_per_pitch
     n_slices = n_pitch * slices_per_pitch
@@ -59,12 +60,12 @@ function cholesteric(q)
 end
 
 q = 2π / P
-helix = cholesteric(+q)         # one handedness
+helix = cholesteric(+q)         # right-handed helix: the director turns x → y as z grows
 
 # --- spectra: circular co/cross reflectance, plus linear for contrast ---
 λs = range(0.50, 0.80, length = 300)
-R_LL = similar(collect(λs))     # left-circular reflected from left-circular incident
-R_RR = similar(collect(λs))     # right-circular reflected from right-circular incident
+R_RR = similar(collect(λs))     # right-circular reflected from right-circular incident (co-handed)
+R_LL = similar(collect(λs))     # left-circular reflected from left-circular incident (cross-handed)
 R_lin = similar(collect(λs))    # TOTAL linear reflectance for p-input: R_pp + R_sp
 for (i, λ) in enumerate(λs)
     rc = transfer(λ, helix; basis = :circular)
@@ -77,7 +78,7 @@ end
 # --- compare to the standard reference ---
 λ0 = n_bar * P
 edge_lo, edge_hi = n_o * P, n_e * P
-inband = findall(>(0.5), R_LL)                 # measured band: where co-handed R > 0.5
+inband = findall(>(0.5), R_RR)                 # measured band: where co-handed R > 0.5
 meas_lo, meas_hi = λs[first(inband)], λs[last(inband)]
 meas_center = (meas_lo + meas_hi) / 2
 icenter = argmin(abs.(λs .- λ0))
@@ -88,24 +89,24 @@ println("  film: $(n_pitch) pitches × $(slices_per_pitch) slices = $(length(hel
 println("  n_o=$(n_o)  n_e=$(n_e)  P=$(P) μm")
 println()
 println("  band CENTER   analytic n̄P          = ", round(λ0, digits=4), " μm")
-println("                measured (mid R_LL>0.5) = ", round(meas_center, digits=4), " μm")
+println("                measured (mid R_RR>0.5) = ", round(meas_center, digits=4), " μm")
 println("  band EDGES    analytic [n_oP, n_eP]   = [", round(edge_lo,digits=4), ", ", round(edge_hi,digits=4), "] μm")
-println("                measured (R_LL>0.5)     = [", round(meas_lo,digits=4), ", ", round(meas_hi,digits=4), "] μm")
+println("                measured (R_RR>0.5)     = [", round(meas_lo,digits=4), ", ", round(meas_hi,digits=4), "] μm")
 println("  band WIDTH    analytic ΔnP            = ", round(Δn*P, digits=4), " μm   measured ≈ ", round(meas_hi-meas_lo, digits=4), " μm")
 println("                (measured > ΔnP because finite-thickness edge sidelobes also exceed 0.5)")
 println()
 println("  at band center λ0=$(round(λ0,digits=3)) μm:")
-println("    R_LL (co-handed)        = ", round(R_LL[icenter], digits=4), "   → reflected")
-println("    R_RR (cross-handed)     = ", round(R_RR[icenter], digits=4), "   → transmitted")
+println("    R_RR (co-handed)        = ", round(R_RR[icenter], digits=4), "   → reflected")
+println("    R_LL (cross-handed)     = ", round(R_LL[icenter], digits=4), "   → transmitted")
 println("    R_pp+R_sp (linear, p-in)= ", round(R_lin[icenter], digits=4), "   → linear loses ~half, but cannot reveal the handedness")
 println()
 
 # --- the selective-reflection RULE: reverse the helix → reverse the reflected handedness
-rc_L = transfer(λ0, cholesteric(+q); basis = :circular)
-rc_R = transfer(λ0, cholesteric(-q); basis = :circular)
+rc_R = transfer(λ0, cholesteric(+q); basis = :circular)
+rc_L = transfer(λ0, cholesteric(-q); basis = :circular)
 println("  reflected handedness tracks the helix (selective-reflection rule):")
-println("    +q helix:  R_LL=", round(rc_L.Rll, digits=3), "  R_RR=", round(rc_L.Rrr, digits=3))
-println("    −q helix:  R_LL=", round(rc_R.Rll, digits=3), "  R_RR=", round(rc_R.Rrr, digits=3))
+println("    +q helix:  R_RR=", round(rc_R.Rrr, digits=3), "  R_LL=", round(rc_R.Rll, digits=3))
+println("    −q helix:  R_RR=", round(rc_L.Rrr, digits=3), "  R_LL=", round(rc_L.Rll, digits=3))
 
 # --- plot the comparison ---
 fig = Figure(size = (760, 460))
@@ -117,8 +118,8 @@ ax = Axis(fig[1, 1];
 vspan!(ax, edge_lo, edge_hi; color = (:gray, 0.15))
 vlines!(ax, [λ0]; color = :gray, linestyle = :dot, linewidth = 1)
 
-lines!(ax, λs, R_LL; color = :dodgerblue3, linewidth = 2.5, label = "R_LL  (co-handed, circular)")
-lines!(ax, λs, R_RR; color = :firebrick3, linewidth = 2.5, label = "R_RR  (cross-handed, circular)")
+lines!(ax, λs, R_RR; color = :firebrick3, linewidth = 2.5, label = "R_RR  (co-handed, circular)")
+lines!(ax, λs, R_LL; color = :dodgerblue3, linewidth = 2.5, label = "R_LL  (cross-handed, circular)")
 lines!(ax, λs, R_lin; color = :black, linestyle = :dash, linewidth = 1.5, label = "R_pp+R_sp  (linear total, p-in)")
 
 text!(ax, λ0, 1.04; text = "analytic band\n[n_oP, n_eP]", align = (:center, :bottom),

@@ -110,13 +110,13 @@ diagonalization on every path. The field and energy functions (`efield`, `hfield
   cross-polarized coefficients are exactly zero. See [`isdecoupled`](@ref).
 - `:exp` computes each interior layer's transfer matrix as the matrix
   exponential of the Berreman Δ matrix (see [`layer_transfer_exp`](@ref)). It needs
-  no eigenmode sorting and is degeneracy-immune, so it handles near-degenerate and
-  mixed propagating/evanescent interior layers that `:eig` cannot.
+  no eigenmode sorting and is degeneracy-immune, so it handles near-degenerate
+  interior layers that `:eig` cannot.
 - `:eig` is the eigenmode/dynamical-matrix path, retained as a cross-check.
 
 All agree to ~1e-12 on all supported cases. The 4×4 paths treat the semi-infinite
-ambient and substrate by eigenmodes, so the anisotropic-ambient (#71) and
-anisotropic-substrate (#107) boundary limitations are unaffected by `method`; the
+ambient and substrate by eigenmodes, so the anisotropic-ambient limitation (#71)
+is unaffected by `method`; the
 2×2 path never takes an anisotropic or magnetic ambient or substrate.
 
 Mackay & Lakhtakia, 2020, https://doi.org/10.1007/978-3-031-02022-3 ;

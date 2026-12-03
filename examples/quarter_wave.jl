@@ -1,5 +1,5 @@
-# Quarter-wave stack example
-# from documentation
+# Quarter-wave mirror: TiO₂/SiO₂ pairs designed for 630 nm. Reflectance for 3, 6
+# and 9 periods (the Quick Start example in the docs).
 
 using RefractiveIndex
 using TransferMatrix
@@ -24,16 +24,15 @@ layers = [air, repeat(unit, periods)...]
 λs = 0.4:0.002:1.0
 Rpp = [transfer(λ, layers).Rpp for λ in λs]
 
-fig, ax, l = lines(λs .* 1e3, Rpp)
+fig, ax, l = lines(λs .* 1e3, Rpp, label = "3 periods")
 ax.xlabel = "Wavelength (nm)"
 ax.ylabel = "Reflectance"
 
 nperiods = 6
 
 for i in 1:nperiods
-    push!(layers, tio2)
-    push!(layers, sio2)
-    if i%3 == 0
+    push!(layers, tio2, sio2)
+    if i % 3 == 0
         Rpp_i = [transfer(λ, layers).Rpp for λ in λs]
         lines!(ax, λs .* 1e3, Rpp_i, label = "$(i + 3) periods")
     end

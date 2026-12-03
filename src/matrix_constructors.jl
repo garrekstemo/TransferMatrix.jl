@@ -369,6 +369,25 @@ function construct_Δ(k_par, C, a)
 end
 
 
+# Whether a mode with normalized wavevector z-component `q` travels forward (+z).
+#
+# - Effectively real `q` (the eigen decomposition of a real Δ leaves imaginary parts
+#   ≈ ε_mach, so `isreal` is too strict): forward if Re q ≥ 0.
+# - Re q and Im q of the same sign: both criteria agree (a passive medium with a real
+#   k_par always lands here), forward if Im q ≥ 0.
+# - Opposite signs: only when k_par is complex, i.e. the incident medium absorbs. The
+#   mode is an inhomogeneous wave following the incident wave's lateral decay. A mostly
+#   propagating mode (|Re q| ≥ |Im q|) is forward if it carries power to +z (Re q ≥ 0),
+#   a mostly evanescent one if it decays toward +z (Im q ≥ 0). Sorting these by Im q
+#   alone sent a lossless substrate's transmitted wave backward for any incident-medium
+#   k > 0, giving R > 1 at oblique incidence.
+@inline function _is_forward(q)
+    re, im_ = real(q), imag(q)
+    abs(im_) < 1e-10 * max(abs(q), 1.0) && return re >= 0
+    (re * im_ >= 0 || abs(im_) > abs(re)) && return im_ >= 0
+    return re >= 0
+end
+
 """
     calculate_q(Δ, a)
 
@@ -385,33 +404,15 @@ function calculate_q(Δ, a)
     transmitted_mode = MVector(0, 0)
     reflected_mode = MVector(0, 0)
 
-    # Determine whether eigenvalues are effectively real. The eigen decomposition
-    # of a real-valued Δ can produce tiny imaginary parts (≈ε_mach) due to floating
-    # point arithmetic. Using `isreal()` (exact zero check) misclassifies these as
-    # complex and sorts by imaginary part, which fails for nearly-real eigenvalues.
-    effectively_real = all(abs(imag(q)) < 1e-10 * max(abs(q), 1.0) for q in q_unsorted)
-
     kt = 1
     kr = 1
-    if effectively_real
-        for m in 1:4
-            if real(q_unsorted[m]) >= 0.0
-                kt <= 2 && (transmitted_mode[kt] = m)
-                kt += 1
-            else
-                kr <= 2 && (reflected_mode[kr] = m)
-                kr += 1
-            end
-        end
-    else
-        for m in 1:4
-            if imag(q_unsorted[m]) >= 0.0
-                kt <= 2 && (transmitted_mode[kt] = m)
-                kt += 1
-            else
-                kr <= 2 && (reflected_mode[kr] = m)
-                kr += 1
-            end
+    for m in 1:4
+        if _is_forward(q_unsorted[m])
+            kt <= 2 && (transmitted_mode[kt] = m)
+            kt += 1
+        else
+            kr <= 2 && (reflected_mode[kr] = m)
+            kr += 1
         end
     end
 

@@ -12,7 +12,7 @@ isotropic stacks and polarization-resolved results.
 
 - Isotropic multilayers with polarization-resolved reflection/transmission
 - Angle and thickness sweeps for dispersion maps
-- RefractiveIndex.jl integration plus custom dispersions
+- [RefractiveIndex.jl](https://github.com/stillyslalom/RefractiveIndex.jl) integration (0.5 and 0.6), built-in Drude/Lorentz models, and custom dispersion functions
 - Field profiles and interface positions for visualization
 - Per-layer mode amplitudes, closed-form layer energy integrals, and complex r/t coefficients
 - Incoherent (thick) substrates and windows, added by intensity (Katsidis & Siapkas)
@@ -64,4 +64,6 @@ Rpp = result.Rpp
 ## More examples
 
 Check `examples/` for full scripts: DBR cavities, Brewster angle, Fabry-Perot,
-polariton dispersion, and thickness sweeps.
+polariton dispersion, thickness sweeps, Bloch surface waves, cholesteric circular
+Bragg reflection, field profiles and conductive sheets. Run them from the examples
+environment, e.g. `julia --project=examples examples/fabry-perot.jl`.

@@ -5,10 +5,11 @@ and every reflectance and transmittance number is read straight off it. This
 page explains what that matrix is and what each of its elements means.
 
 [`transfer`](@ref) returns a [`TransferResult`](@ref) of ``R``/``T`` values; the
-matrix itself is the first item returned by the internal `TransferMatrix.propagate`:
+matrix itself is the first item returned by the internal `TransferMatrix._propagate`
+(the second, `S`, holds the Poynting vectors used for ``R`` and ``T``):
 
 ```julia
-M, S, Ds, Ps, γs = TransferMatrix.propagate(1.0, layers; θ=0.3)
+M, S = TransferMatrix._propagate(Val(:exp), 1.0, layers; θ=0.3)
 M  # the 4×4 complex transfer matrix for the whole stack
 ```
 
@@ -165,8 +166,7 @@ zero for isotropic media — become nonzero; this same coupling is what the
   couples s and p.
 - **`:exp`** propagates each interior layer with the matrix exponential of
   the Berreman Δ matrix. It avoids eigenmode sorting entirely, so it is
-  degeneracy-immune and handles near-degenerate or mixed propagating/evanescent
-  interior layers robustly.
+  degeneracy-immune and handles near-degenerate interior layers robustly.
 - **`:eig`** is the eigenmode/dynamical-matrix path, kept as an independent
   cross-check (`transfer(λ, layers; method=:eig)`).
 
@@ -202,8 +202,8 @@ incidence, and Hall-type sheets.
 `isdecoupled(λ, layers; θ, sheets)` reports which path `:auto` takes.
 
 The two ``4\times4`` paths agree to ~1e-12. They treat the semi-infinite ambient and
-substrate by eigenmodes, so the boundary limitations (anisotropic ambient, issue #71;
-anisotropic substrate under total internal reflection, issue #107) apply to both.
+substrate by eigenmodes, so the anisotropic-ambient limitation (issue #71) applies to
+both.
 
 See the [bibliography](../bibliography.md) ("Matrix-exponential layer propagator")
 for references.

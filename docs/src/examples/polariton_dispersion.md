@@ -2,18 +2,19 @@
 
 When a molecular vibration strongly couples to a cavity photon mode, the system eigenstates hybridize into upper (UP) and lower (LP) polariton branches separated by the vacuum Rabi splitting. By varying the angle of incidence the photon mode is tuned through the molecular resonance, and `sweep_angle` maps the resulting anticrossing in a transmittance heatmap. This is the same `sweep_angle` workflow as the [Bloch surface wave example](bloch_surface_wave.md), but the physics is qualitatively different: instead of a single sharp surface-mode dip threading the stopband, here two coupled branches repel around the bare resonance frequency.
 
-**Dispersive layer construction.** The absorbing cavity material has a frequency-dependent refractive index described by a Lorentz oscillator model. The complex dielectric function ε = ε₁ + iε₂ is computed on the wavelength grid `λs`, converted to (n, k) arrays, and passed directly to `Layer`:
+**Dispersive layer construction.** The absorbing cavity material is a single Lorentz oscillator on a background index, ε(ν) = n_bg² + A / (ν₀² − ν² − iΓν), built with the [`lorentz`](@ref) model. With Unitful loaded, its frequencies can be given in cm⁻¹, and the oscillator strength is Δε = A / ν₀²:
 
 ```julia
-ε1 = dielectric_real(νs, p0) .+ n_bg^2
-ε2 = dielectric_imag(νs, p0)
-n_medium = @. sqrt((sqrt(abs2(ε1) + abs2(ε2)) + ε1) / 2)
-k_medium = @. sqrt((sqrt(abs2(ε1) + abs2(ε2)) - ε1) / 2)
+using Unitful
 
-absorber = Layer(λs, n_medium, k_medium, t_cav)
+ν_0 = 2000.0   # cm⁻¹
+A_0 = 3000.0   # cm⁻²
+Γ_0 = 5.0      # cm⁻¹
+n_absorber = lorentz(ν_0 * u"cm^-1", A_0 / ν_0^2, Γ_0 * u"cm^-1"; ε_inf = 1.4^2)
+absorber = Layer(n_absorber, t_cav)
 ```
 
-The `Layer(λs, n, k, t)` constructor stores the tabulated dispersion; at each wavelength `transfer` interpolates n + ik for that layer. The same construction is used in the [thickness dependence example](thickness_dependence.md).
+The same absorber is used in the [thickness dependence example](thickness_dependence.md).
 
 ![Vibrational polariton dispersion](../assets/examples/polariton_dispersion.png)
 

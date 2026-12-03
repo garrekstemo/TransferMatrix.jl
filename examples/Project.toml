@@ -3,9 +3,11 @@ CairoMakie = "13f3f980-e62b-5c42-98c6-ff1f3baf88f0"
 Peaks = "18e31ff7-3703-566c-8e60-38913d67486b"
 RefractiveIndex = "97a43521-7681-4ec2-835f-5b8ab7e7617e"
 TransferMatrix = "2beed9eb-9e49-431e-8607-1bb8bf5c1db8"
+Unitful = "1986cc42-f94f-5a68-af5c-568840ba703d"
 
 [compat]
 CairoMakie = "0.15.8"
 Peaks = "0.6.0"
 RefractiveIndex = "0.6"
-TransferMatrix = "3.0"
+TransferMatrix = "3.8"
+Unitful = "1"
