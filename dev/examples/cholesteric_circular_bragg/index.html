@@ -5,17 +5,15 @@ q = 2π / P
 
 n_pitch = 30; slices_per_pitch = 24      # helical turns × angular resolution
 n_slices = n_pitch * slices_per_pitch
-ambient = Layer(λ -&gt; n_bar + 0im, 0.0)   # isotropic, index-matched to n̄
+ambient = Layer(n_bar, 0.0)   # isotropic, index-matched to n̄
 
 # Build the helix as fine rotated uniaxial slices
 d_slice = P / slices_per_pitch
-slices = [Layer(λ -&gt; n_o + 0im, λ -&gt; n_o + 0im, λ -&gt; n_e + 0im, d_slice;
+slices = [Layer(n_o, n_o, n_e, d_slice;
                 euler = (q * (i - 0.5) * d_slice, π/2, 0.0)) for i in 1:n_slices]
 layers = [ambient; slices; ambient]
 
 # Circular-basis spectra
-for (i, λ) in enumerate(λs)
-    rc = transfer(λ, layers; basis = :circular)
-    R_RR[i] = rc.Rrr    # co-handed with the q &gt; 0 helix: reflected
-    R_LL[i] = rc.Rll    # cross-handed: transmitted
-end</code></pre><p>The full runnable script is <a href="https://github.com/garrekstemo/TransferMatrix.jl/blob/main/examples/cholesteric_circular_bragg.jl"><code>examples/cholesteric_circular_bragg.jl</code></a>.</p></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../polariton_dispersion/">« Vibrational polariton dispersion</a><a class="docs-footer-nextpage" href="../anisotropic_energy_budget/">Anisotropic energy budget »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Thursday 3 December 2026 01:52">Thursday 3 December 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
+rc = sweep_wavelength(λs, layers; basis = :circular)
+R_RR = rc.Rrr    # co-handed with the q &gt; 0 helix: reflected
+R_LL = rc.Rll    # cross-handed: transmitted</code></pre><p>The full runnable script is <a href="https://github.com/garrekstemo/TransferMatrix.jl/blob/main/examples/cholesteric_circular_bragg.jl"><code>examples/cholesteric_circular_bragg.jl</code></a>.</p></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../polariton_dispersion/">« Vibrational polariton dispersion</a><a class="docs-footer-nextpage" href="../anisotropic_energy_budget/">Anisotropic energy budget »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Friday 4 December 2026 07:30">Friday 4 December 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
