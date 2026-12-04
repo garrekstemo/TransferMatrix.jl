@@ -79,17 +79,17 @@ a color plot of wavelength and angle versus transmittance (or reflectance).
 
 ## Using constant refractive indices
 
-If you don't need wavelength-dependent dispersion, you can create a layer with a constant refractive index by wrapping the value in a function:
+If you don't need wavelength-dependent dispersion, pass the refractive index as a number:
 
 ```julia
 # Constant real refractive index
-layer = Layer(λ -> 1.5, 0.1)
+layer = Layer(1.5, 0.1)
 
 # Constant complex refractive index (with absorption)
-layer = Layer(λ -> 1.5 + 0.01im, 0.25)
+layer = Layer(1.5 + 0.01im, 0.25)
 ```
 
-The `Layer` struct expects a dispersion function `λ -> n(λ)`, so a bare number like `Layer(1.5, 0.1)` will not work. The lambda wrapper `λ -> 1.5` creates a function that returns the same value for any wavelength.
+The number is stored as the dispersion function `Returns(n)`, which returns the same value for any wavelength. Any other function of wavelength works the same way, e.g. a Cauchy model `Layer(λ -> 1.45 + 0.004 / λ^2, 0.25)`.
 
 This is useful for quick calculations, testing, or when working with materials whose dispersion is negligible over your wavelength range of interest.
 
@@ -103,7 +103,8 @@ the transfer matrix for a multi-layered structure and plot the reflectance and t
 An important structure in optics is the Fabry-Pérot etalon, made with two parallel planar mirrors with a gap between them.
 If we set the optical path length to be an integer multiple of half the wavelength, we get constructive interference and a resonance in the transmittance spectrum.
 In the frequency domain, the cavity modes are evenly spaced by the free spectral range (FSR).
-We will scan in the mid infrared between 4 and 6 μm and use data generated
+[`sweep_wavelength`](@ref) runs `transfer` at every wavelength and returns the spectra as vectors.
+We will scan in the mid infrared between 2 and 6 μm and use data generated
 via the [Lorentz-Drude model](https://en.wikipedia.org/wiki/Lorentz_oscillator_model) for each 10 nm-thick gold mirror. (Note that we stay in units of micrometers for the wavelength.)
 
 ```@example tutorial
@@ -120,8 +121,8 @@ layers = [air, au, air, au, air];
 λs = range(2.0, 6.0, length = 500)
 frequencies = 10^4 ./ λs
 
-results = [transfer(λ, layers) for λ in λs]
-Ts = [r.Tss for r in results]
+spectrum = sweep_wavelength(λs, layers)
+Ts = spectrum.Tss
 
 f, ax, l = lines(frequencies, Ts)
 ax.xlabel = "Frequency (cm⁻¹)"
@@ -259,13 +260,13 @@ returning a 3×3 matrix.
 using TransferMatrix
 
 # Uniaxial-μ slab between air half-spaces
-slab = Layer(λ -> 1.5, 0.3; mu = [2 0 0; 0 2 0; 0 0 3])
-layers = [Layer(λ -> 1.0, 1.0), slab, Layer(λ -> 1.0, 1.0)]
+slab = Layer(1.5, 0.3; mu = [2 0 0; 0 2 0; 0 0 3])
+layers = [Layer(1.0, 1.0), slab, Layer(1.0, 1.0)]
 result = transfer(0.5, layers)
 
 # Gyromagnetic ferrite film (constant Polder tensor)
-film = Layer(λ -> 1.0, 0.4; mu = gyrotropic_tensor(2.0, 0.6))
-layers = [Layer(λ -> 1.0, 1.0), film, Layer(λ -> 1.0, 1.0)]
+film = Layer(1.0, 0.4; mu = gyrotropic_tensor(2.0, 0.6))
+layers = [Layer(1.0, 1.0), film, Layer(1.0, 1.0)]
 result = transfer(0.5, layers)
 ```
 

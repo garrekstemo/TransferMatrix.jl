@@ -15,10 +15,10 @@ and `μ`. The gradient of a transmittance with respect to the film thicknesses:
 using TransferMatrix, ForwardDiff
 
 λ = 1e4 / 2100                                   # 2100 cm⁻¹, in μm
-stack(p) = [Layer(λ -> 1.0, 0.0),                # ambient
-            Layer(λ -> 2.4, p[1]),               # film 1, thickness p[1]
-            Layer(λ -> 1.35 + p[3]*im, p[2]),    # film 2, thickness p[2], extinction p[3]
-            Layer(λ -> 1.45, 0.0)]               # substrate
+stack(p) = [Layer(1.0, 0.0),                     # ambient
+            Layer(2.4, p[1]),                    # film 1, thickness p[1]
+            Layer(1.35 + p[3]*im, p[2]),         # film 2, thickness p[2], extinction p[3]
+            Layer(1.45, 0.0)]                    # substrate
 
 ForwardDiff.gradient(p -> transfer(λ, stack(p); θ=0.3).Tpp, [0.5, 0.9, 0.01])
 ```
@@ -40,9 +40,9 @@ typical FTIR measurement, so the instrument records their average. Mark such lay
 with `incoherent`:
 
 ```julia
-air  = Layer(λ -> 1.0, 0.0)
-caf2 = Layer(λ -> 1.40 + 1e-6im, 3000.0)         # 3 mm, in μm
-H, L = Layer(λ -> 2.4, 0.5), Layer(λ -> 1.35, 0.9)
+air  = Layer(1.0, 0.0)
+caf2 = Layer(1.40 + 1e-6im, 3000.0)               # 3 mm, in μm
+H, L = Layer(2.4, 0.5), Layer(1.35, 0.9)
 
 coated = [air, H, L, caf2, L, H, air]             # coatings on both faces
 transfer(λ, coated; θ=0.2, incoherent=4)          # layer 4 is added by intensity
@@ -57,7 +57,7 @@ coherent spectrum averaged over one period of the layer's round-trip phase; the
 test suite checks this to 1e-12.
 
 Several layers may be incoherent (`incoherent=[3, 7]`), and the keyword is also
-accepted by [`sweep_angle`](@ref) and [`sweep_thickness`](@ref). Incoherent layers
+accepted by [`sweep_wavelength`](@ref), [`sweep_angle`](@ref) and [`sweep_thickness`](@ref). Incoherent layers
 must be isotropic and non-magnetic, every coherent block must decouple s and p, and
 only `basis=:linear` is available; the cross-polarized terms are zero.
 
@@ -71,8 +71,8 @@ over the rays of a [`FocusedBeam`](@ref) and over a [`GaussianSpread`](@ref) of 
 layer's thickness:
 
 ```julia
-air, caf2 = Layer(λ -> 1.0, 0.0), Layer(λ -> 1.42, 2000.0)
-au, gap   = Layer(drude(9.03, 0.0267), 0.019), Layer(λ -> 1.0, 8.92)
+air, caf2 = Layer(1.0, 0.0), Layer(1.42, 2000.0)
+au, gap   = Layer(drude(9.03, 0.0267), 0.019), Layer(1.0, 8.92)
 cavity = [air, caf2, au, gap, au, caf2, air]
 
 beam = FocusedBeam(deg2rad(12); profile=:gaussian)    # 1/e² half-angle 12°

@@ -20,20 +20,18 @@ q = 2π / P
 
 n_pitch = 30; slices_per_pitch = 24      # helical turns × angular resolution
 n_slices = n_pitch * slices_per_pitch
-ambient = Layer(λ -> n_bar + 0im, 0.0)   # isotropic, index-matched to n̄
+ambient = Layer(n_bar, 0.0)   # isotropic, index-matched to n̄
 
 # Build the helix as fine rotated uniaxial slices
 d_slice = P / slices_per_pitch
-slices = [Layer(λ -> n_o + 0im, λ -> n_o + 0im, λ -> n_e + 0im, d_slice;
+slices = [Layer(n_o, n_o, n_e, d_slice;
                 euler = (q * (i - 0.5) * d_slice, π/2, 0.0)) for i in 1:n_slices]
 layers = [ambient; slices; ambient]
 
 # Circular-basis spectra
-for (i, λ) in enumerate(λs)
-    rc = transfer(λ, layers; basis = :circular)
-    R_RR[i] = rc.Rrr    # co-handed with the q > 0 helix: reflected
-    R_LL[i] = rc.Rll    # cross-handed: transmitted
-end
+rc = sweep_wavelength(λs, layers; basis = :circular)
+R_RR = rc.Rrr    # co-handed with the q > 0 helix: reflected
+R_LL = rc.Rll    # cross-handed: transmitted
 ```
 
 The full runnable script is [`examples/cholesteric_circular_bragg.jl`](https://github.com/garrekstemo/TransferMatrix.jl/blob/main/examples/cholesteric_circular_bragg.jl).

@@ -22,7 +22,7 @@ periods = 3
 layers = [air, repeat(unit, periods)...]
 
 λs = 0.4:0.002:1.0
-Rpp = [transfer(λ, layers).Rpp for λ in λs]
+Rpp = sweep_wavelength(λs, layers).Rpp
 
 fig, ax, l = lines(λs .* 1e3, Rpp, label = "3 periods")
 ax.xlabel = "Wavelength (nm)"
@@ -33,7 +33,7 @@ nperiods = 6
 for i in 1:nperiods
     push!(layers, tio2, sio2)
     if i % 3 == 0
-        Rpp_i = [transfer(λ, layers).Rpp for λ in λs]
+        Rpp_i = sweep_wavelength(λs, layers).Rpp
         lines!(ax, λs .* 1e3, Rpp_i, label = "$(i + 3) periods")
     end
 end

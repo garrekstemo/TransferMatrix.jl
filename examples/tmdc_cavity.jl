@@ -52,11 +52,11 @@ n_air, n_hi, n_lo, n_spacer = 1.0, 2.5, 1.45, 1.0
 λ_cav  = 0.63                  # cavity-mode wavelength at normal incidence (μm)
 N      = 6                     # quarter-wave periods per mirror
 
-mirror_hi   = Layer(λ -> complex(n_hi), λ0 / (4 * n_hi))
-mirror_lo   = Layer(λ -> complex(n_lo), λ0 / (4 * n_lo))
-spacer_half = Layer(λ -> complex(n_spacer), λ_cav / (2 * n_spacer) / 2)
-air = Layer(λ -> complex(n_air), 0.0)
-sub = Layer(λ -> complex(n_air), 0.0)
+mirror_hi   = Layer(n_hi, λ0 / (4 * n_hi))
+mirror_lo   = Layer(n_lo, λ0 / (4 * n_lo))
+spacer_half = Layer(n_spacer, λ_cav / (2 * n_spacer) / 2)
+air = Layer(n_air, 0.0)
+sub = Layer(n_air, 0.0)
 
 # lo/hi periods so the high-index layer is adjacent to the spacer (field antinode there).
 front = reduce(vcat, [[mirror_lo, mirror_hi] for _ in 1:N])

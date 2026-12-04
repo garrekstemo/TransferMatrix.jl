@@ -40,3 +40,21 @@ end
     # A raw 3-tuple from the inner constructor (no Euler angles) prints too
     @test sprint(show, Layer((n, n, n), nothing, 0.5)) == "Layer(λ -> …, λ -> …, λ -> …, 0.5)"
 end
+
+@testset "constant-index Layer" begin
+    @test Layer(1.5, 0.1).dispersion(0.7) === 1.5
+    @test Layer(2, 0.1).dispersion(0.7) === 2.0
+    @test Layer(1.5 + 0.01im, 0.1).dispersion(0.7) === 1.5 + 0.01im
+    @test sprint(show, Layer(1.5, 0.1)) == "Layer(1.5, 0.1)"
+    @test sprint(show, Layer(1.5 + 0.01im, 0.1)) == "Layer(1.5 + 0.01im, 0.1)"
+    aniso = Layer(1.6, 1.6, 1.8, 0.4; euler=(0, 0.5, 0))
+    @test get_refractive_indices(aniso, 1.0) == (1.6, 1.6, 1.8)
+    @test sprint(show, aniso) == "Layer(1.6, 1.6, 1.8, 0.4; euler=(0.0, 0.5, 0.0))"
+    # Same results as the equivalent closures
+    a = [Layer(1.0, 0.0), Layer(2.0 + 0.01im, 0.2), Layer(1.5, 0.0)]
+    b = [Layer(λ -> 1.0, 0.0), Layer(λ -> 2.0 + 0.01im, 0.2), Layer(λ -> 1.5, 0.0)]
+    ra, rb = transfer(0.6, a; θ=0.4), transfer(0.6, b; θ=0.4)
+    @test ra.Rpp ≈ rb.Rpp && ra.Tss ≈ rb.Tss
+    # A constant stack is concretely typed
+    @test isconcretetype(eltype([Layer(1.0, 0.0), Layer(2.0, 0.2), Layer(1.5, 0.0)]))
+end

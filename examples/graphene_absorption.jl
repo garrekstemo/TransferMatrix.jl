@@ -27,18 +27,12 @@ e = 1.602176634e-19       # elementary charge (C)
 
 # A "free-standing" sheet just means vacuum on both sides. The two bounding media are
 # semi-infinite, so their thickness (0.0 here) is ignored by the calculation.
-vacuum = Layer(λ -> 1.0 + 0.0im, 0.0)
+vacuum = Layer(1.0, 0.0)
 layers = [vacuum, vacuum]
 
 # Place the graphene at the one interface (between layer 1 and layer 2). A real,
 # positive conductivity makes the sheet absorptive.
 sheets = Dict(1 => Sheet(σ₀))
-
-# Absorbed fraction at wavelength λ (μm): whatever is neither transmitted nor reflected.
-function absorption(λ)
-    r = transfer(λ, layers; sheets = sheets)
-    return 1 - r.Tss - r.Rss
-end
 
 # --- the check, at green light (550 nm) ---
 λ = 0.55
@@ -58,7 +52,8 @@ println(isapprox(A, π * α; rtol = 0.05) ?
 
 # --- and it holds across the whole visible spectrum ---
 λs = range(0.40, 0.78, length = 200)      # μm, violet → red
-Aλ = absorption.(λs)
+rλ = sweep_wavelength(λs, layers; sheets = sheets)
+Aλ = 1 .- rλ.Tss .- rλ.Rss       # absorbed: neither transmitted nor reflected
 
 fig = Figure(size = (680, 420))
 ax = Axis(fig[1, 1];

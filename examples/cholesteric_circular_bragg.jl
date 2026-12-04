@@ -49,13 +49,13 @@ slices_per_pitch = 24           # angular resolution of the helix (thin slices)
 function cholesteric(q)
     d_slice = P / slices_per_pitch
     n_slices = n_pitch * slices_per_pitch
-    slices = [Layer(λ -> n_o + 0im, λ -> n_o + 0im, λ -> n_e + 0im, d_slice;
+    slices = [Layer(n_o, n_o, n_e, d_slice;
                     euler = (q * (i - 0.5) * d_slice, π/2, 0.0)) for i in 1:n_slices]
     # Ambient index-matched to n̄ on both sides: isolates the chiral Bragg effect from
     # ordinary Fresnel boundary reflections, so the spectrum is a clean comparison to the
     # analytic band. (Isotropic ambient also keeps us clear of the anisotropic-ambient
     # limitation, issue #71.)
-    ambient = Layer(λ -> n_bar + 0im, 0.0)
+    ambient = Layer(n_bar, 0.0)
     return [ambient; slices; ambient]
 end
 
@@ -64,16 +64,11 @@ helix = cholesteric(+q)         # right-handed helix: the director turns x → y
 
 # --- spectra: circular co/cross reflectance, plus linear for contrast ---
 λs = range(0.50, 0.80, length = 300)
-R_RR = similar(collect(λs))     # right-circular reflected from right-circular incident (co-handed)
-R_LL = similar(collect(λs))     # left-circular reflected from left-circular incident (cross-handed)
-R_lin = similar(collect(λs))    # TOTAL linear reflectance for p-input: R_pp + R_sp
-for (i, λ) in enumerate(λs)
-    rc = transfer(λ, helix; basis = :circular)
-    R_LL[i] = rc.Rll
-    R_RR[i] = rc.Rrr
-    rl = transfer(λ, helix)
-    R_lin[i] = rl.Rpp + rl.Rsp   # reflected co-handed light splits across p and s
-end
+rc = sweep_wavelength(λs, helix; basis = :circular)
+R_RR = rc.Rrr                   # right-circular reflected from right-circular incident (co-handed)
+R_LL = rc.Rll                   # left-circular reflected from left-circular incident (cross-handed)
+rl = sweep_wavelength(λs, helix)
+R_lin = rl.Rpp .+ rl.Rsp        # TOTAL linear reflectance for p-input: reflected light splits across p and s
 
 # --- compare to the standard reference ---
 λ0 = n_bar * P

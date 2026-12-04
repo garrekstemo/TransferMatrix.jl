@@ -423,6 +423,53 @@ function _sweep_spectra(outer_vals, inner_vals, ::Val{B}; threads::Bool=true, ve
 end
 
 """
+    sweep_wavelength(λs, layers; θ=0.0, threads=true, basis=:linear)
+
+Calculate a transmittance/reflectance spectrum: [`transfer`](@ref) at each wavelength
+in `λs`, collected into one result.
+
+Returns a `TransferResult` whose fields (`Tpp`, `Tss`, `Rpp`, …) are vectors of length
+`length(λs)` (a `CircularTransferResult` with `basis=:circular`).
+
+# Arguments
+- `λs`: wavelengths in μm (or Unitful lengths, wavenumbers, frequencies or energies)
+- `layers`: `AbstractVector{<:Layer}` representing the stack
+- `θ`: angle of incidence in radians (default: 0.0)
+- `sheets`, `method`, `incoherent`: as for [`transfer`](@ref)
+- `threads`: compute wavelengths on all threads (default: true)
+- `basis`: `:linear` (default) or `:circular`
+
+# Example
+```julia
+λs = range(0.4, 1.0, length=301)
+r = sweep_wavelength(λs, layers; θ=deg2rad(30))
+lines(λs, r.Rpp)
+```
+"""
+function sweep_wavelength(λs, layers; θ=0.0, sheets=nothing, threads::Bool=true, basis::Symbol=:linear, method::Symbol=:auto, incoherent=nothing)
+    λs = _to_wavelength_um.(λs)
+    θ = _to_radians(θ)
+    sd = sheets === nothing ? nothing : _sheets_dict(sheets)
+    _validate_sheet_indices(sd, length(layers))
+    R = basis === :circular ? CircularTransferResult : TransferResult
+    isempty(λs) && return R(ntuple(_ -> Float64[], 8)...)
+    point(λ) = transfer(λ, layers; θ=θ, sheets=sd, basis=basis, method=method, incoherent=incoherent)
+    first_result = point(first(λs))
+    results = Vector{typeof(first_result)}(undef, length(λs))
+    results[1] = first_result
+    if threads
+        Threads.@threads for i in 2:length(λs)
+            results[i] = point(λs[i])
+        end
+    else
+        for i in 2:length(λs)
+            results[i] = point(λs[i])
+        end
+    end
+    return R((getfield.(results, f) for f in fieldnames(typeof(first_result)))...)
+end
+
+"""
     sweep_angle(λs, θs, layers; threads=true, verbose=false, basis=:linear)
 
 Calculate transmittance/reflectance spectra over wavelength and angle of incidence.

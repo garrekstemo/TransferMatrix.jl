@@ -34,8 +34,8 @@ using CairoMakie
 # (π/6, π/4, 0) tilts it OUT of the x–z plane of incidence, so p and s couple.
 no, ne = 1.658, 1.486
 λ = 1.0
-air = Layer(λ -> 1.0, 1.0)
-slab(α, β) = Layer(λ -> no, λ -> no, λ -> ne, 0.5; euler = (α, β, 0.0))
+air = Layer(1.0, 1.0)
+slab(α, β) = Layer(no, no, ne, 0.5; euler = (α, β, 0.0))
 
 # Panel (a): sweep incidence angle with the optic axis fixed out of plane.
 θdeg = 0.0:1.0:85.0

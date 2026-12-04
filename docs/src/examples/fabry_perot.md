@@ -16,8 +16,7 @@ au  = Layer(n_au, 0.01)        # 10 nm mirrors
 layers = [air, au, air, au, air]
 
 λs = range(2.0, 6.0, length = 500)
-results = [transfer(λ, layers) for λ in λs]
-Tpp = [r.Tpp for r in results]
+Tpp = sweep_wavelength(λs, layers).Tpp
 
 field = efield(λ_res, layers)   # λ_res: wavelength of the first transmission peak
 ```

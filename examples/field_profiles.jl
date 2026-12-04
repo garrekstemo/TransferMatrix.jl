@@ -17,9 +17,9 @@ using RefractiveIndex
 using CairoMakie
 
 # Panel A: TM duality (oblique p-incidence)
-airA  = Layer(λ -> complex(1.0), 0.3)
-filmA = Layer(λ -> complex(2.0), 0.3)
-subA  = Layer(λ -> complex(1.5), 0.0)
+airA  = Layer(1.0, 0.3)
+filmA = Layer(2.0, 0.3)
+subA  = Layer(1.5, 0.0)
 layersA = [airA, filmA, subA]
 θ = deg2rad(45); λA = 0.6; dz = 0.002
 efA = efield(λA, layersA; θ=θ, dz=dz)
@@ -50,10 +50,10 @@ println("Panel B  resonance λ=", round(λres,digits=4), " μm; E antinode at z=
 
 # Panel C: 2D Sheet H-jump (s-incidence)
 n0 = 1.0
-airC = Layer(λ -> complex(n0), 0.0)
-spacerL = Layer(λ -> complex(1.0), 0.5)
-spacerR = Layer(λ -> complex(1.0), 0.5)
-subC = Layer(λ -> complex(n0), 0.0)
+airC = Layer(n0, 0.0)
+spacerL = Layer(1.0, 0.5)
+spacerR = Layer(1.0, 0.5)
+subC = Layer(n0, 0.0)
 layersC = [airC, spacerL, spacerR, subC]
 σ_s = 1.0e-3 + 0.0im
 sheetsC = Dict(2 => Sheet(σ_s))
